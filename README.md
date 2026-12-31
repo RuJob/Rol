@@ -1,35 +1,35 @@
 # TRYWIN · La Era de las Soberanías
-Alpha 0.9.0 · Turnos abiertos. Universo industrial retrofuturista, mapa regional de 210 regiones, 11–15 jugadores y GM, 25–50 turnos flexibles. Fases 1–5 aprobadas con balance provisional. Consumo fundacional de 30 ENE.
+Alpha 0.9.3 · Turnos abiertos. Universo industrial retrofuturista, mapa regional de 210 regiones, 11–15 jugadores y GM, 25–50 turnos flexibles. Fases 1–5 aprobadas con balance provisional. Consumo fundacional de 30 ENE.
 
 ## Acceso
-Regístrate, confirma el correo si se solicita y entra. El GM crea partida y comparte el código por privado. Los demás se unen y eligen nación. El GM cierra cada turno. Para volver desde otro dispositivo utiliza el mismo código con la misma cuenta. La práctica actual funciona en memoria y se reinicia al salir. La sesión se mantiene al recargar la pestaña hasta que caduque o salgas.
+Para cuentas del piloto, el administrador puede usar Authentication → Users → Add user → Create new user en Supabase. Usa una contraseña distinta por persona y Auto Confirm User solo si has verificado a quién pertenece el correo. No compartas claves administrativas. Cada jugador pulsa Entrar, abre su invitación y confirma su nación. La cuenta de juego no da acceso al panel de Supabase.
 
-## Turnos abiertos · 0.9.0
+## Turnos abiertos · 0.9.3
 
 Elige **Probar una partida** para practicar sin cuenta. Los cambios existen solo en esa pestaña hasta que salgas o recargues. El selector de nación permite probar a los demás jugadores y al GM. En una sala real cada cuenta conserva su rol.
 
 ### Primer turno
 
-La región con estrella es tu capital. Toca **Desglose** para comprobar instalaciones, espacios y guarnición. En **Menú → Guía de turno** tienes ejemplos. El orden de estas acciones queda a tu elección.
+La estrella indica tu capital. Toca Desglose para ver las instalaciones, los espacios y la guarnición. Puedes dar las órdenes en cualquier orden.
 
 - **Industria** permite construir y ampliar. Cada región tiene seis espacios. Las obras descuentan recursos al aprobarse y cuentan en la próxima liquidación.
 - **Reclutar** indica plazas, personal, compra, mantenimiento y requisitos. Puedes usar inmediatamente las unidades compradas.
-- **Fuerzas** permite agrupar, equipar, marchar, explorar y ocupar. Toca **Mover tropas**, selecciona destino y pulsa **Marchar**. Amarillo significa registrado. Puedes retirar la orden sin cancelar las demás. Los grupos con órdenes pendientes deben cancelarlas antes de reorganizarse.
-- **Desarrollo** permite comprar un nivel y registrar un proyecto por turno. Si investigas antes de subir de nivel se conserva la tirada original. Las habilidades mantienen costes y recargas.
+- **Fuerzas** permite agrupar, equipar, marchar y explorar. Toca Mover tropas, elige el grupo o una cantidad, selecciona el destino y pulsa Marchar. Puedes retirar la orden antes del cierre.
+- **Desarrollo** muestra la pasiva de la nación. Se aplica sin pulsar botones, sin coste de activación ni recargas. Las licencias están en Mercado.
 - **Diplomacia** permite pactos, acceso bilateral y venta por acuerdo. Las propuestas de venta caducan al cierre. Un pacto firmado después de ordenar un asalto impide el ataque.
-- **El Telégrafo** reúne decisiones, crisis, misiones y diario nacional. La respuesta se aplica inmediatamente. La misión concede su recompensa una sola vez.
+- **Mi nación** muestra el diario de resultados y las alertas de crisis.
 
 ### Un solo cierre
 
 En práctica, pulsa **Cerrar turno**. En partida privada marca **Marcar listo** cuando quieras avisar al GM. Es voluntario y se retira al emitir otra acción válida. El GM puede cerrar aunque falten avisos. La confirmación afecta a todas las naciones.
 
-El motor aplica las crisis pendientes, verifica los asaltos, mueve agrupaciones, resuelve combates, comprueba suministro y ocupaciones, y contabiliza producción y mantenimiento. Caducan las ventas y avisos de listo. El turno siguiente se abre con su boletín. El resultado se guarda con una única revisión. La liquidación anterior aparece en **Desarrollo** con reservas iniciales, ingresos, consumos y saldo.
+El motor procesa crisis, movimientos y combate. Luego asigna los territorios, comprueba el suministro y liquida ingresos y gastos.
 
-**Ejemplo de expansión.** En T1 envía una compañía a una llanura neutral adyacente. Tras el cierre, en T2 pulsa Ocupar y deja la compañía allí. En T3 abre Industria y pulsa Anexionar si se mantiene la conexión con la capital. La primera anexión cuesta 80 MAT, 40 SUM y 120 CRE. Cada región adicional por encima de la inicial añade 20 MAT y 30 CRE. Una ruta de varios turnos retrasa la llegada. El avance parcial se conserva.
+**Expansión.** Envía tres unidades aptas a una primera región neutral terrestre. Cuentan compañías, especialistas y unidades nacionales con al menos 40 % de estado al terminar su ruta. Se requieren dos más que el número de regiones propias al resolver la expansión, mínimo tres. Horizon necesita una menos con el mismo mínimo. Si varias naciones alcanzan el requisito, la región sigue neutral. Una región aislada puede conquistarse, pero la guarnición sufre desgaste. Retirar las tropas no revoca el control. Una rebelión o derrota puede cambiarlo.
 
 ### Dirección de campaña
 
-1. Crea una sala de 11 a 15 plazas, comparte el código solo con los participantes y acuerda la duración del turno. Las plazas sin asignar permanecen en el mundo.
+1. Crea la sala y comparte el enlace privado. Al iniciar como GM se cierra la selección, se sortean capitales entre los participantes y las regiones sin jugador quedan neutrales.
 2. Revisa propuestas de investigación y solicitudes pendientes. Una aprobación registra la decisión del GM sin crear equipo automáticamente. No publiques balances ni órdenes privadas.
 3. Comprueba las naciones marcadas como listas y el número de órdenes. Avisa de la hora límite y confirma un único cierre. Si aparece un conflicto de revisión, lee el estado actualizado antes de reintentar.
 4. Verifica el turno, la bitácora, los partes y las liquidaciones. Los informes privados de combate solo son visibles para sus participantes y el GM.

@@ -42,7 +42,7 @@ function mapProvince(x,j,{s,center,palette,units,neighbors,mini,edges,labels}){
  const path=outlines[j];
  if(!sea)mini.push('<path d="'+path+'" fill="'+(palette[owner]||'#e3d8b5')+'" stroke="#485a59" stroke-width=".7"/>');
  if(near)edges.push('<path d="'+path+'" fill="#ffdf7726" stroke="#986f31" stroke-width="1.15"/>');
- const pin=x.rebel!=null?'! '+j:capital>=0?'★ '+j:''+j;
+ const pin=x.rebel!=null?'! '+j:capital>=0?'★ '+j:owner!=null&&owner===v.actor?'⚑ '+j:''+j;
  const terrain=x.terrain==='Ruinas'?'Ruinas':x.terrain==='Árida'?'Árida':kind(x);
  let label='<text y="3" fill="'+ink+'" font-size="'+(capital>=0?9:8)+'">'+pin+'</text>';
  if((near||selected)&&!overview)label+='<text y="11" class="label" font-size="6">'+terrain+'</text>';

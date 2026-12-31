@@ -46,5 +46,10 @@ with sync_playwright() as p:
   assert value('demo.orders.length')==1
   tap('Cerrar turno')
   assert value('demo.f[0].units.every(u=>u.hex===hex)') and value('hex')==dest
+  assert value('demo.h[hex].owner')==0
+  assert 'Conquistada' in t.locator('.arrival').inner_text()
+  assert 'Tu territorio' in t.locator('.place').inner_text()
+  tap('Cerrar turno')
+  assert value('demo.h[hex].owner')==0
   print('PASS map tap and march',w,flush=True)
   t.close()

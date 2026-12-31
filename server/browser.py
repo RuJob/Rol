@@ -42,7 +42,7 @@ with sync_playwright() as p:
   assert value("demo.f[0].units[0].group")=='Norte'
   summary('Equipo ·');tap(re.compile('^Kit de protección'))
   assert value('demo.f[0].units[0].gear.length')==1
-  tap('Habilidades nacionales');tap('Activar')
+  tap('Habilidades nacionales');assert 'SIEMPRE ACTIVA' in t.locator('#actions').inner_text();assert not t.get_by_role('button',name='Activar',exact=True).count()
   role(0);tap('Diplomacia');tap('Acceso bilateral')
   role(1);tap('Diplomacia');tap('Aceptar')
   role(0);tap('Comercio');tap(re.compile('^Ofrecer'))
