@@ -24,6 +24,9 @@ global.fetch=async (url,opts)=>{
  await call(player,'claim',200,{nation:0});
  await call(other,'join',200,{invite});
  await call(other,'claim',403,{nation:0});
+ await call(player,'start',403);
+ await call(player,'recruit',409,{args:{i:0}});
+ await call(owner,'start',200);
  await call(player,'fresh',400);
  await call(player,'closeTurn',400,{args:{turn:1}});
  await call(player,'tech',409,{revision:0});
@@ -39,10 +42,15 @@ global.fetch=async (url,opts)=>{
   const layout=JSON.stringify(row.state.h);
   const players=Array.from({length:size},()=>randomUUID());
   for(const uid of players)await call(uid,'join',200,{invite:game.invite});
+
+  await call(players[0],'claim',403,{nation:15});
+  for(let i=size-1;i>=0;i--)await call(players[i],'claim',200,{nation:i===0?14:i-1});
   await call(randomUUID(),'join',409,{invite:game.invite});
-  await call(players[0],'claim',403,{nation:size});
-  for(let i=size-1;i>=0;i--)await call(players[i],'claim',200,{nation:i});
   assert.equal(JSON.stringify(row.state.h),layout);
+  await call(owner,'start',200);
+  assert.equal(row.state.h.filter(h=>h.owner!==null).length,size);
+  assert.equal(row.state.h[row.state.f[14].capital].owner,14);
+  await call(randomUUID(),'join',409,{invite:game.invite});
   assert.equal(new Set(Object.values(row.members)).size,size);
  }
  console.log('PASS: mock API, roles, claims, isolation, conflict and retry');

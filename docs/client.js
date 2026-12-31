@@ -1,11 +1,66 @@
-const $=id=>document.getElementById(id),names=['Helion','Meridian','Varkhan','Axiom','Zephyr','Verdantia','Nacre','Obsidiana','Ferrum','Solarys','Umbra','Concordia','Atlas','Horizon','Phoenix'];const cfg={url:'https://ucfnuymxwbcgfmhrsraa.supabase.co',pub:'sb_publishable_iIHzLVMeQlhj9GKJ2l_IuA_d1Ia13qW'};let token='',id='',userKey='',v,hex=30,busy=false;const esc=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));async function run(fn){try{$('status').textContent='';await fn();if(!$('status').textContent)$('status').textContent='Conectado';$('status').hidden=$('status').textContent==='Conectado'}catch(e){$('status').hidden=false;$('status').textContent=e.message}}async function login(signup){logout();await run(async()=>{sessionStorage.removeItem("twSession");let r=await fetch(cfg.url+'/auth/v1/'+(signup?'signup':'token?grant_type=password'),{method:'POST',headers:{apikey:cfg.pub,'Content-Type':'application/json'},body:JSON.stringify({email:$('email').value,password:$('password').value})});let d=await r.json();if(!r.ok)throw Error(d.msg||d.message||'Error de acceso');id=localStorage.getItem('twGame:'+d.user?.id)||'';userKey='twGame:'+d.user?.id;token=d.access_token||'';if(!token)throw Error('Confirma tu correo y después inicia sesión');$('password').value='';sessionStorage.twSession=JSON.stringify({token,userKey});lobby();if(id)await refresh()})}function logout(){resultNote='';overview=opened=false;$('rail').innerHTML='';$('actions').hidden=false;if(typeof window!=='undefined')window.onresize=null;demo=null;sessionStorage.removeItem('twSession');$('auth').hidden=false;$('lobby').hidden=true;$('invite').value='';token='';v=null;$('game').innerHTML=$('map').innerHTML=$('actions').innerHTML='';$('status').textContent='Sesión local cerrada'}async function api(action,extra={}){if(demo)return sandbox(action,extra);if(!token)throw Error('Inicia sesión');let session=token,gameId=id;let r=await fetch(cfg.url+'/functions/v1/trywin',{method:'POST',headers:{apikey:cfg.pub,Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({action,id,...extra})});let d=await r.json();if(session!==token||gameId!==id)throw Error('Sesión cambiada');if(r.status===401){logout();throw Error('Sesión vencida. Vuelve a entrar.')}if(!r.ok)throw Error(d.error||(action==='join'?'Código de invitación inválido o caducado':'Acceso rechazado'));return d}function rooms(){
+const $=id=>document.getElementById(id),names=['Helion','Meridian','Varkhan','Axiom','Zephyr','Verdantia','Nacre','Obsidiana','Ferrum','Solarys','Umbra','Concordia','Atlas','Horizon','Phoenix'];const cfg={url:'https://ucfnuymxwbcgfmhrsraa.supabase.co',pub:'sb_publishable_iIHzLVMeQlhj9GKJ2l_IuA_d1Ia13qW'};let token='',id='',userKey='',v,hex=30,busy=false;const esc=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));async function run(fn){try{$('status').textContent='';await fn();if(!$('status').textContent)$('status').textContent='Conectado';$('status').hidden=$('status').textContent==='Conectado'}catch(e){$('status').hidden=false;$('status').textContent=e instanceof TypeError&&/fetch|load failed|network/i.test(e.message)?'No hay conexión con el servidor. Comprueba tu red y vuelve a probar.':e.message}}
+const gameURL='https://rujob.github.io/Rol/';
+const invitePattern=/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i;
+function parseInvite(raw){
+ const str=String(raw||'').trim();
+ if(invitePattern.test(str))return str;
+ if(str.startsWith(gameURL)&&str.includes('#invite='))return parseInviteCode(str.split('#invite=')[1]);
+ return ''
+}
+function parseInviteCode(str){return invitePattern.test(str)?str:''}
+let pendingInvite=parseInvite(sessionStorage.twInvite),authBusy=false,refreshKey='',expires=0,renewing=null;
+if(typeof location!=='undefined'&&location.hash.startsWith('#invite=')){
+ pendingInvite=parseInvite(location.href);
+ sessionStorage.twInvite=pendingInvite;
+ history.replaceState(null,'',location.pathname);
+ if(!pendingInvite){$('status').hidden=false;$('status').textContent='Enlace de invitación inválido'}
+}
+function saveLogin(d){
+ token=d.access_token;refreshKey=d.refresh_token||'';expires=Date.now()+1000*(d.expires_in||3600);
+ sessionStorage.twSession=JSON.stringify({token,userKey,refreshKey,expires})
+}
+async function renew(){
+ if(!refreshKey||Date.now()<expires-60000)return;
+ if(!renewing)renewing=(async()=>{
+  const old=refreshKey;
+  const r=await fetch(cfg.url+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:cfg.pub,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:old})});
+  const d=await r.json();
+  if(old!==refreshKey)throw Error('Sesión cambiada');
+  if(!r.ok){if(r.status===400||r.status===401)logout();throw Error('No se renovó la sesión. Vuelve a entrar.')}
+  saveLogin(d)
+ })().finally(()=>renewing=null);
+ return renewing
+}
+async function login(signup,resend=false){
+ if(authBusy)return;
+ authBusy=true;
+ try{await run(async()=>{
+ const email=String($('email').value||'').trim(),password=$('password').value;
+ if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))throw Error('Escribe un correo válido.');
+ if(!resend&&(!password||!password.trim()))throw Error('Escribe tu contraseña.');
+ if(signup&&!resend&&password.length<6)throw Error('Usa al menos 6 caracteres.');
+ const path=resend?'resend':signup?'signup':'token?grant_type=password';
+ const redirect=signup?'?redirect_to='+encodeURIComponent(gameURL):'';
+ const r=await fetch(cfg.url+'/auth/v1/'+path+redirect,{method:'POST',headers:{apikey:cfg.pub,'Content-Type':'application/json'},body:JSON.stringify(resend?{email,type:'signup'}:{email,password})});
+ const d=await r.json();
+ const messages={invalid_credentials:'Correo o contraseña incorrectos. Si acabas de registrarte, confirma tu correo.',email_not_confirmed:'Confirma tu correo antes de entrar. Puedes reenviar la confirmación.',over_email_send_rate_limit:'Límite de correos alcanzado. Espera antes de reenviar.',weak_password:'Elige una contraseña más larga y variada.',anonymous_provider_disabled:'Escribe un correo válido para registrarte.',user_already_exists:'Intenta entrar con tu correo y contraseña.',email_address_not_authorized:'El servicio de correo restringe los destinatarios. Avisa al GM.'};
+ if(!r.ok)throw Error(messages[d.error_code||d.code]||(r.status===429?'Demasiados intentos. Espera y vuelve a probar.':d.msg||d.message||'Error de acceso'));
+ if(resend||!d.access_token){$('status').textContent='Revisa tu correo y spam. Abre la confirmación y vuelve a esta pestaña para entrar. Si ya tienes cuenta, pulsa Entrar.';return}
+ userKey='twGame:'+d.user.id;saveLogin(d);$('password').value='';await enterLobby()
+ })}finally{authBusy=false}
+}
+async function enterLobby(){
+ id=pendingInvite?'':localStorage.getItem(userKey)||'';lobby();
+ if(pendingInvite){$('invite').value=pendingInvite;await join()}else if(id)await refresh()
+}
+function logout(){refreshKey='';expires=0;resultNote='';overview=opened=false;$('rail').innerHTML='';$('actions').hidden=false;if(typeof window!=='undefined')window.onresize=null;demo=null;sessionStorage.removeItem('twSession');$('auth').hidden=false;$('lobby').hidden=true;$('invite').value='';token='';v=null;$('game').innerHTML=$('map').innerHTML=$('actions').innerHTML='';$('status').textContent='Sesión local cerrada'}async function api(action,extra={}){if(demo)return sandbox(action,extra);if(!token)throw Error('Inicia sesión');await renew();let session=token,gameId=id;let r=await fetch(cfg.url+'/functions/v1/trywin',{method:'POST',headers:{apikey:cfg.pub,Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({action,id,...extra})});let d=await r.json();if(session!==token||gameId!==id)throw Error('Sesión cambiada');if(r.status===401){logout();throw Error('Sesión vencida. Vuelve a entrar.')}if(!r.ok)throw Error(d.error||(action==='join'?'Código de invitación inválido o caducado':'Acceso rechazado'));return d}function rooms(){
  if(demo)return;
  overview=opened=false;v=null;id='';panel=0;unitChoice='';
  $('game').innerHTML=$('rail').innerHTML=$('actions').innerHTML=$('map').innerHTML='';
  $('actions').hidden=false;$('invite').value='';$('status').hidden=true;window.onresize=null;lobby()
 }
 function resumeGame(){id=localStorage.getItem(userKey)||'';if(id)refresh()}
-async function create(){await run(async()=>{let d=await api('create',{size:+$('size').value||15,title:$('title').value});v=null;id=d.id;localStorage.setItem(userKey,id);await refresh()})}async function join(){await run(async()=>{let d=await api('join',{invite:$('invite').value.trim()});v=null;id=d.id;localStorage.setItem(userKey,id);await refresh()})}async function refresh(){if(!demo&&(!token||!id)||busy)return;await run(async()=>{let next=await api('view');if(v&&v.revision>=next.revision&&v?.title===next.title)return;if(!v?.state&&next.state){opened=next.gm;overview=false;hex=next.state.f[next.actor??0].capital;unitChoice='';panX=panY=0;}const preserve=opened&&v?.state&&v.state.turn===next.state?.turn&&typeof window!=='undefined';
+async function create(){await run(async()=>{let d=await api('create',{size:+$('size').value||15,title:$('title').value});v=null;id=d.id;localStorage.setItem(userKey,id);await refresh()})}async function join(){await run(async()=>{const invite=parseInvite($('invite').value);if(!invite)throw Error('Pega el código completo o el enlace privado.');let d=await api('join',{invite});pendingInvite='';sessionStorage.removeItem('twInvite');$('invite').value='';v=null;id=d.id;localStorage.setItem(userKey,id);await refresh()})}async function refresh(){if(!demo&&(!token||!id)||busy)return;await run(async()=>{let next=await api('view');if(v&&v.revision>=next.revision&&v?.title===next.title)return;if(!v?.state&&next.state){opened=next.gm;overview=false;hex=next.state.f[next.actor??0].capital??next.state.f.find(a=>!a.inactive).capital;unitChoice='';panX=panY=0;}const preserve=typeof window!=='undefined'&&v&&((opened&&v.state&&v.state.turn===next.state?.turn)||(!v.state&&!next.state&&v.actor===next.actor));
  const draft=preserve?['group','other','commodity','qty','price'].map(id=>{const el=$(id);return el&&{id,value:el.value,focused:document.activeElement===el}}).filter(Boolean):[];
  const scroll=preserve?$('actions').scrollTop:0;
  const expanded=preserve?[...$('actions').querySelectorAll('details[open] summary')].map(el=>el.textContent):[];
@@ -22,7 +77,7 @@ function lobby(){
  $('auth').hidden=true;$('lobby').hidden=false;$('online').hidden=!!demo;
  $('tutorial').innerHTML=demo?'PRÁCTICA · Sin guardar <select aria-label="Rol" onchange="switchRole(+this.value)">'+['GM',...names.slice(0,demo.f.length)].map((n,i)=>'<option value="'+(i-1)+'" '+((role??-1)===i-1?'selected':'')+'>'+n+'</option>').join('')+'</select>':(id?'<button onclick="rooms()">Salas</button>':localStorage.getItem(userKey)?'<button onclick="resumeGame()">Reanudar</button>':'');
 }
-async function switchRole(i){resultNote='';overview=false;opened=i<0;role=i<0?null:i;v=null;panel=0;lobby();await refresh()}
+async function switchRole(i){marchCount=0;resultNote='';overview=false;opened=i<0;role=i<0?null:i;v=null;panel=0;lobby();await refresh()}
 async function practice(drill=false){
  rev=0;demo=simulate(null,null,'fresh',{size:drill?15:+$('demoSize').value||15});
  if(drill){
@@ -44,8 +99,8 @@ function togglePanel(j){
  }
  opened=j===undefined?!opened:!(opened&&panel===j);if(j!==undefined)panel=j;draw()}
 let unitChoice='',panX=0,panY=0,zoom=1.96,moved=false,layer=false;
-let folded=false;
-function manageUnit(j){
+let marchCount=0,folded=false;
+function manageUnit(j){marchCount=0;
  const a=v.state.f[v.actor].units[j];unitChoice=a.id;opened=true;panel=2;focusHex(a.hex)
 }
 function focusHex(j){
@@ -54,7 +109,7 @@ function focusHex(j){
  if(opened&&panel!==2&&panel!==6&&!v.gm)opened=false;
  overview=false;hex=j;panX=panY=0;draw()
 }
-function startMarch(){
+function startMarch(){marchCount=0;
  const list=v.state.f[v.actor].units;
  const unit=list.find(u=>u.hex===hex)||list.find(u=>u.id===unitChoice)||list[0];
  unitChoice=unit?.id||'';opened=true;panel=2;overview=false;draw()
@@ -66,7 +121,7 @@ async function finishTurn(){
  if(v.gm)return issueOrder('closeTurn',{turn:s.turn});
  const unit=unitChoice,order=demo.orders.find(o=>o.ids.includes(unit));
  resultNote='';
- try{demo=simulate(demo,null,'closeTurn',{turn:s.turn});rev++;await refresh()}catch(e){$('status').hidden=false;$('status').textContent=e.message;return}
+ try{demo=simulate(demo,null,'closeTurn',{turn:s.turn});rev++;await refresh()}catch(e){$('status').hidden=false;$('status').textContent=e instanceof TypeError&&/fetch|load failed|network/i.test(e.message)?'No hay conexión con el servidor. Comprueba tu red y vuelve a probar.':e.message;return}
  const u=demo.f[role].units.find(x=>x.id===unit);
  if(u&&order){
   hex=u.hex;
@@ -91,7 +146,7 @@ function decoration(x,j){
 function draw(){
  const {state:s,actor:i,gm}=v;if(!demo)lobby();
  $('game').innerHTML='<h2>'+esc(v.title)+'</h2>';
- if(!s){$('rail').innerHTML='';$('actions').hidden=false;$('map').innerHTML='';$('actions').innerHTML='<h2>Elige nación</h2>'+names.slice(0,v.size??15).map((n,j)=>'<button '+(v.taken.includes(j)?'disabled':'')+' onclick="issueOrder(\'claim\',{},'+j+')">'+n+'</button>').join('');return}
+ if(!s){$('rail').innerHTML='';$('actions').hidden=false;$('map').innerHTML='';$('actions').innerHTML=waitingRoom();return}
  let f=s.f[i],h=s.h[hex],r=simulate(s,i,'report',{}),{catalog,e,ability,gear,mods}=r;
  $('game').innerHTML+='<small>'+ (gm?'DIRECCIÓN GM':names[i])+'　/　T'+s.turn+' · Abierto'+'</small>';
  if(f)$('game').innerHTML+='<div class="stats">'+resources.map((n,j)=>'<article><small>'+n+'</small><b>'+f.r[j]+'</b>+'+e.p[j]+' / −'+e.u[j]+'</article>').join('')+'</div><p>Desarrollo '+r.de.toFixed(2)+' · NT '+f.nt+' · '+f.units.length+' unidades · '+s.h.filter(x=>x.owner===i).length+(s.h.filter(x=>x.owner===i).length===1?' región':' regiones')+'</p>';
@@ -104,7 +159,9 @@ function draw(){
  const mini=[],edges=[],labels=[];
  const neighbors=r.neighbors(hex);
  const chosen=f&&(f.units.find(x=>x.id===unitChoice)||f.units.find(x=>x.hex===hex)||f.units[0]);
- const team=chosen?r.members(i,chosen.id):[];
+ const pool=chosen?r.available(i,chosen.id):[];
+ if(marchCount>pool.length)marchCount=0;
+ const team=marchCount?pool.slice(0,marchCount):chosen?r.members(i,chosen.id):[];
  const planned=chosen&&opened&&panel===2&&!team.some(u=>u.eo<20||s.orders.some(o=>o.ids.includes(u.id)))?r.route(i,r.domain(chosen),chosen.hex,hex):null;
  const tiles=s.h.map((x,j)=>{
  if(district)return mapProvince(x,j,{s,center,palette,units,neighbors,mini,edges,labels});
@@ -143,7 +200,7 @@ function draw(){
  const civic=gm?'':(urgent?'<section class="card danger"><strong>'+esc(c.title)+' · #'+c.hex+'</strong><p>Al cerrar el turno · '+(s.h[c.hex].tension?(f.capital===c.hex?'Paro general, −15 de estado a todas las unidades':'Riesgo de rebelión y pérdida de la provincia'):'Riesgo de protestas. Una segunda crisis sin resolver provoca rebelión o paro.')+'</p>'+button('Negociar · 45 CRE','relief',{choice:0})+button('Repartir víveres · 20 SUM','relief',{choice:1})+'</section>':'')+s.h.filter(x=>x.rebel===i).map(x=>'<section class="card danger">Rebelión · #'+x.id+'<p>Producción suspendida. Requiere frontera conectada.</p>'+button('Reintegrar · 25 SUM y 60 CRE','restore',{hex:x.id},false)+'</section>').join('')+'<details><summary>Diario nacional</summary>'+(f.journal||[]).map(x=>'<p>'+esc(x)+'</p>').join('')+'</details>';
  const endButton='<button class="gold" onclick="finishTurn()">Cerrar turno</button>';
  const advice=gm?'':'<div class="hint"><span>'+(s.orders.length?s.orders.length+' órdenes pendientes':'Turno abierto · juega en cualquier orden')+'</span>'+(demo?endButton:button(f.ready?'Listo ✓':'Marcar listo','ready'))+'</div>';
- const controls='<button onclick="focusHex('+(f?.capital??s.f[0].capital)+')">★ Capital</button><button onclick="overview=true;draw()">Mundo</button><button aria-label="Acercar" onclick="scaleBy(1.3)">＋</button><button aria-label="Alejar" onclick="scaleBy(.77)">−</button><button onclick="layer=!layer;draw()">'+(layer?'Político':'Relieve')+'</button><button onclick="focusHex(hex)">Centrar</button>';
+ const controls='<button onclick="focusHex('+(f?.capital??s.f.find(a=>!a.inactive).capital)+')">★ Capital</button><button onclick="overview=true;draw()">Mundo</button><button aria-label="Acercar" onclick="scaleBy(1.3)">＋</button><button aria-label="Alejar" onclick="scaleBy(.77)">−</button><button onclick="layer=!layer;draw()">'+(layer?'Político':'Relieve')+'</button><button onclick="focusHex(hex)">Centrar</button>';
  const focus=district?'<path d="'+outlines[hex]+'" stroke="#172628" stroke-width="3" fill="none"/>':'<path d="M'+verts.map(([x,y])=>[cx+x,cy+y].join(' ')).join('L')+'Z" stroke="#172628" stroke-width="3" fill="none"/>';
  const localUnits=(gm?units:f.units).filter(u=>u.hex===hex);
  const contacts=(s.contacts||[]).filter(u=>u.hex===hex).length;
@@ -156,7 +213,8 @@ function draw(){
   roster.set(label,(roster.get(label)||0)+1)
  }
  const localTitle='<small>#'+hex+' · '+esc(region)+' · '+kind(h)+'</small><b>'+esc(h.name)+'</b>';
- const regionCard='<div class="place '+(folded?'folded':'')+'"><button id="fold" aria-expanded="'+!folded+'" onclick="folded=!folded;draw()">'+(folded?'Abrir ficha ▴':'Minimizar ▾')+'</button>'+(resultNote?'<div class="arrival">'+esc(resultNote)+'</div>':'')+localTitle+'<div class="inventory">'+esc(summary)+(sites.length?' · '+sites.join(' · '):'')+'</div><div class="regionActions"><button onclick="togglePanel(6)">Desglose · '+localUnits.length+' uds.</button>'+(!gm&&f.units.length?'<button class="gold" onclick="startMarch()">Mover tropas</button>':'')+'</div>'+provincePanel(s,h,neighbors,center)+'</div>';
+ const expansion=!gm&&h.owner==null&&h.rebel==null&&h.terrain!=='Mar'?'<p class="goal">Conquista · '+localUnits.filter(r.eligible).length+' / '+r.targetSize(i)+' unidades aquí'+(neighbors.some(j=>r.connected(i,j))?' · al cierre':' · falta frontera conectada')+'</p>':'';
+ const regionCard='<div class="place '+(folded?'folded':'')+'"><button id="fold" aria-expanded="'+!folded+'" onclick="folded=!folded;draw()">'+(folded?'Abrir ficha ▴':'Minimizar ▾')+'</button>'+(resultNote?'<div class="arrival">'+esc(resultNote)+'</div>':'')+localTitle+expansion+'<div class="inventory">'+esc(summary)+(sites.length?' · '+sites.join(' · '):'')+'</div><div class="regionActions"><button onclick="togglePanel(6)">Desglose · '+localUnits.length+' uds.</button>'+(!gm&&f.units.length?'<button class="gold" onclick="startMarch()">Mover tropas</button>':'')+'</div>'+provincePanel(s,h,neighbors,center)+'</div>';
  const dossier='<h2>'+esc(h.name)+'</h2><p>#'+hex+' · '+esc(region)+' · '+kind(h)+' · '+(h.rebel!=null?'Rebelde':h.occupation!=null?'En ocupación':h.owner!=null?'Controlada':'Neutral')+'</p><section class="card"><strong>Infraestructura'+(known?' · '+usedSpace+'/6 espacios':'')+'</strong><p>'+(sites.join(' · ')||'Sin instalaciones de transporte')+'</p>'+(known&&h.build.length?h.build.map(([k,l])=>{const b=r.industry[k][l];return '<p>'+families[k]+' · nivel '+(l+1)+' · +'+b[2]+' '+resources[k]+' / −'+b[3]+' ENE</p>'}).join('')+'<small>Valores base por turno</small>':'<p>'+summary+'</p>')+'</section><section class="card"><strong>Guarnición · '+localUnits.length+'</strong>'+[...roster].map(([label,count])=>'<p>'+count+' × '+label+'</p>').join('')+(contacts?'<p>Contactos visibles · '+contacts+'</p>':'')+(localUnits.length||contacts?'':'<p>Sin unidades propias ni contactos visibles.</p>')+'</section>'+(!gm&&known?'<button onclick="togglePanel(0)">Construir</button><button onclick="togglePanel(1)">Reclutar aquí</button>':'')+(!gm&&localUnits.length?'<button onclick="startMarch()">Mover tropas</button>':'')+provincePanel(s,h,neighbors,center);
  $('map').innerHTML=(!gm&&(urgent||s.h.some(x=>x.rebel===i))?'<button class="dispatch" onclick="togglePanel(5)">✉ '+(urgent?'Crisis':'Rebelión')+'</button>':'')+advice+'<div class="toolbar">'+controls+'</div><svg id="atlas" xmlns="http://www.w3.org/2000/svg" aria-label="Mapa de campaña"><defs><linearGradient id="slope" x2=".38" y2="1"><stop stop-color="#fffbce" stop-opacity=".19"/><stop offset="1" stop-color="#031b22" stop-opacity=".24"/></linearGradient></defs>'+bg+tiles+'<g pointer-events="none">'+edges.join('')+lines+focus+focus.replace('#172628','#ffe07e').replace('width="3"','width="1.8"')+labels.join('')+'</g></svg>'+regionCard+'<svg id="mini" aria-label="Minimapa" viewBox="0 0 '+mw+' '+mh+'">'+bg+mini.join('')+'<rect id="lens" fill="#fff4bf22" stroke="#17292a" stroke-width="10"/><circle cx="'+cx+'" cy="'+cy+'" r="15" stroke="white" stroke-width="8" fill="#1d2727"/></svg>';
  const svg=$('atlas');let drag,ratio;
@@ -190,7 +248,7 @@ function draw(){
  if(panel===6){out.innerHTML=close+dossier;return}
  if(gm){
  const pending=s.f.flatMap((f,faction)=>f.research.map((x,project)=>x.status?'':'<p>'+names[faction]+' · '+esc(x.n)+' · Calidad '+x.q+'</p>'+button('Aprobar','review',{faction,project,approve:true})+button('Rechazar','review',{faction,project,approve:false}))).filter(Boolean);
- out.innerHTML=close+'<h2>Consola del GM</h2><details><summary>Proyectos pendientes · '+pending.length+'</summary>'+pending.join('')+'</details>'+news+(demo?'Cambia el rol para dar órdenes de jugador.':'<details><summary>Invitación privada</summary>'+esc(v.invite)+'</details>')+'<p>'+v.taken.filter(x=>x>=0).length+' naciones asignadas · '+s.orders.length+(s.orders.length===1?' orden':' órdenes')+'</p><p>Listos · '+v.taken.filter(j=>j>=0&&s.f[j].ready).length+'</p>'+endButton+reports+'<details open><summary>Situación nacional</summary>'+s.f.map((a,j)=>'<p><button onclick="focusHex('+a.capital+')">'+names[j]+'</button> '+(v.taken.includes(j)?(a.ready?'Lista':'Jugando'):'Libre')+' · NT '+a.nt+' · '+a.units.length+' uds.<br>'+a.r.join(' / ')+'</p>').join('')+'</details><details><summary>Órdenes</summary>'+s.orders.map(o=>names[o.nation]+' · '+(o.attack?'Asalto':'Marcha')+' · '+o.path.join(' → ')).join('<br>')+'</details><details><summary>Bitácora</summary>'+s.log.slice(0,40).map(esc).join('<br>')+'</details>';return
+ out.innerHTML=close+'<h2>Consola del GM</h2><details><summary>Proyectos pendientes · '+pending.length+'</summary>'+pending.join('')+'</details>'+news+(demo?'Cambia el rol para dar órdenes de jugador.':inviteBox())+'<p>'+v.taken.filter(x=>x>=0).length+' naciones asignadas · '+s.orders.length+(s.orders.length===1?' orden':' órdenes')+'</p><p>Listos · '+v.taken.filter(j=>j>=0&&s.f[j].ready).length+'</p>'+endButton+reports+'<details open><summary>Situación nacional</summary>'+s.f.map((a,j)=>a.inactive?'':'<p><button onclick="focusHex('+a.capital+')">'+names[j]+'</button> '+(v.taken.includes(j)?(a.ready?'Lista':'Jugando'):'Libre')+' · NT '+a.nt+' · '+a.units.length+' uds.<br>'+a.r.join(' / ')+'</p>').join('')+'</details><details><summary>Órdenes</summary>'+s.orders.map(o=>names[o.nation]+' · '+(o.attack?'Asalto':'Marcha')+' · '+o.path.join(' → ')).join('<br>')+'</details><details><summary>Bitácora</summary>'+s.log.slice(0,40).map(esc).join('<br>')+'</details>';return
  }
  if(panel===5){out.innerHTML=close+civic;return}
  let content='',own=h.owner===i;
@@ -200,7 +258,7 @@ function draw(){
  const blocked=h.build.reduce((n,b)=>n+r.space[b[1]],0)+r.space[l]-(j<0?0:r.space[l-1])>6?'Sin espacio':l>=f.nt?'Requiere NT '+(l+1):f.r[0]<m||f.r[3]<c+e.u[3]||f.r[2]<en+e.u[2]?'Faltan reservas':'';
  return button((j<0?'NT '+(l+1):'Ampliar a '+(l+1))+' · '+m+' MAT / '+c+' CRE'+(blocked?' · '+blocked:''),'construct',{hex,k,l,j},!own||!!blocked)}
  h.build.forEach(([k,l],j)=>content+='<p>'+families[k]+' '+(l+1)+(l<3?build(k,l+1,j):'')+'</p>');
- content+=families.map((n,k)=>'<details><summary>'+n+'</summary>'+r.industry[k].map((_,l)=>build(k,l)).join('')+'</details>').join('')+button('Base aérea · 100 MAT / 200 CRE','facility',{hex},!own||h.base||f.nt<2)+button('Anexionar · '+(80+20*Math.max(0,s.h.filter(x=>x.owner===i).length-(district?1:4)))+' MAT / 40 SUM / '+(120+30*Math.max(0,s.h.filter(x=>x.owner===i).length-(district?1:4)))+' CRE','annex',{hex},h.occupation!==i||h.occupiedTurn>=s.turn)+(h.occupation===i?'<p>Requiere un turno de ocupación, compañía y conexión a la capital.</p>':'')
+ content+=families.map((n,k)=>'<details><summary>'+n+'</summary>'+r.industry[k].map((_,l)=>build(k,l)).join('')+'</details>').join('')+button('Base aérea · 100 MAT / 200 CRE','facility',{hex},!own||h.base||f.nt<2)
  }
  const owned=s.h.filter(x=>x.owner===i);
  if(panel===8)content='<h2>'+names[i]+'</h2><section class="card"><small>SOBERANÍA · NT '+f.nt+'</small><p>Capital · '+esc(s.h[f.capital].name)+' #'+f.capital+'</p><p>'+owned.length+' territorios · '+f.units.length+' unidades</p><strong>'+ability[i]+'</strong><p>'+esc(r.passive[i])+'</p><button onclick="togglePanel(3)">Ver habilidad</button></section>'+civic;
@@ -224,39 +282,39 @@ function draw(){
  content='<h2>Equipamiento</h2><p>Infantería y especialistas · hasta dos familias distintas. Instala en territorio propio.</p>';
  if(a){
  unitChoice=a.id;
- content+='<select aria-label="Soldado" onchange="unitChoice=this.value;draw()">'+troops.map(u=>'<option value="'+esc(u.id)+'" '+(u===a?'selected':'')+'>'+esc(catalog[u.c][1])+' #'+u.hex+' · '+esc(u.id)+'</option>').join('')+'</select><p>'+(a.gear.map(j=>gear[j][0]).join(' · ')||'Sin equipo')+'</p>'+['Armas terrestres','Protección','Reconocimiento','Herramientas'].map((name,k)=>'<details '+(k===0?'open':'')+'><summary>'+name+'</summary>'+gear.map((x,j)=>x[2]===((k+3)%4)?button(x[0]+' · NT '+x[1]+' · '+x[3]+' MAT / '+x[4]+' CRE','install',{unit:a.id,hex:a.hex,i:j,mod:false},s.h[a.hex].owner!==i||x[1]>f.nt||a.gear.length>=2||a.gear.some(t=>gear[t][2]===x[2])):'').join('')+'</details>').join('')
+ content+='<select aria-label="Soldado" onchange="unitChoice=this.value;marchCount=0;draw()">'+troops.map(u=>'<option value="'+esc(u.id)+'" '+(u===a?'selected':'')+'>'+esc(catalog[u.c][1])+' #'+u.hex+' · '+esc(u.id)+'</option>').join('')+'</select><p>'+(a.gear.map(j=>gear[j][0]).join(' · ')||'Sin equipo')+'</p>'+['Armas terrestres','Protección','Reconocimiento','Herramientas'].map((name,k)=>'<details '+(k===0?'open':'')+'><summary>'+name+'</summary>'+gear.map((x,j)=>x[2]===((k+3)%4)?button(x[0]+' · NT '+x[1]+' · '+x[3]+' MAT / '+x[4]+' CRE','install',{unit:a.id,hex:a.hex,i:j,mod:false},s.h[a.hex].owner!==i||x[1]>f.nt||a.gear.length>=2||a.gear.some(t=>gear[t][2]===x[2])):'').join('')+'</details>').join('')
  }else content+='<button onclick="togglePanel(1)">Reclutar soldados</button>'
  }
  if(panel===2){
  let a=chosen;
  if(a){
  unitChoice=a.id;
- const group=r.members(i,a.id),d=r.domain(a),path=r.route(i,d,a.hex,hex),pm=Math.min(...group.map(u=>r.mp(u,i)));
+ const group=team,d=r.domain(a),path=r.route(i,d,a.hex,hex),pm=Math.min(...group.map(u=>r.mp(u,i)));
  const total=path?.reduce((sum,j)=>sum+r.cost(s.h[j],d),0);
  const problem=group.some(u=>s.orders.some(o=>o.ids.includes(u.id)))?'Orden pendiente':group.some(u=>u.eo<20)?'Estado insuficiente':a.hex===hex?'Toca el destino en el mapa':!path?(d==='land'&&h.terrain==='Mar'?'Las tropas terrestres no cruzan agua':h.rebel!=null?'Provincia rebelde · sin paso':'Sin ruta de marcha · revisa fronteras y permisos'):d==='air'&&(!h.base||h.owner!==i||total>pm)?'Elige una base propia al alcance':'';
  const pendingOrder=s.orders.find(o=>o.ids.includes(a.id));
  const orderHint=s.orders.length&&demo?'<div class="shortcut">'+endButton+'<span>La marcha se ejecutará al cerrar. Puedes seguir dando órdenes.</span></div>':'';
  const preview='<div class="route">#'+a.hex+' → #'+hex+' · '+kind(h)+(h.build.length?' · '+h.build.length+' industrias':'')+'<br>'+(pendingOrder?'Registrada · '+pendingOrder.path.join(' → '):problem||total+' PM · '+Math.ceil(total/pm)+(total<=pm?' turno':' turnos')+' · '+[a.hex,...path].join(' → '))+'</div>';
- content='<h2>Órdenes de movimiento</h2>'+orderHint+'<select id="unit" aria-label="Unidad" onchange="unitChoice=this.value;draw()">'+f.units.map(u=>'<option '+(u===a?'selected':'')+' value="'+esc(u.id)+'">'+esc(catalog[u.c][1])+' · #'+u.hex+' · '+esc(u.id)+'</option>').join('')+'</select><button onclick="focusHex('+a.hex+')">◎ Localizar</button><strong>'+esc(a.group)+' · '+group.length+' uds.</strong><p>Estado '+a.eo+'% · '+Math.min(...group.map(u=>r.mp(u,i)))+' PM · '+(r.supplied(i,a)?'Abastecida':'Aislada')+'</p><p>'+[...a.gear.map(j=>gear[j][0]),...a.mods.map(j=>mods[j][0])].map(esc).join(' · ')+'</p>'+preview+button('Marchar','move',{unit:a.id,hex},!!problem)+button('Asaltar','assault',{unit:a.id,hex},d!=='land'||!neighbors.includes(a.hex)||h.terrain==='Mar'||(h.owner??h.occupation)==null||(h.owner??h.occupation)===i||group.some(u=>u.eo<40||s.orders.some(o=>o.ids.includes(u.id)))||s.treaties.some(t=>t.status==='Aceptado'&&t.kind!=='market'&&[t.a,t.b].includes(h.owner??h.occupation)))+button('Explorar','explore',{hex},h.explored.includes(i)||!f.units.some(u=>u.hex===hex&&u.eo>=20&&/^(ESP-01|ESP-08|NAC-14|TER-01|AER-01)$/.test(catalog[u.c][0])))+button('Ocupar','occupy',{hex},h.rebel!=null||h.owner!==null||h.occupation!==null||h.terrain==='Mar'||!f.units.some(u=>u.hex===hex&&u.eo>=40&&catalog[u.c][0].startsWith('CON')))+'<details><summary>Cómo mover y ocupar</summary><p>Marchar registra la ruta. El cierre ejecuta los movimientos. Para anexionar, ocupa con una compañía y abre Industria en el próximo turno.</p><p>Explorar requiere un explorador presente. Ocupar requiere una compañía en tierra neutral.</p><p>Ruta verde · borrador. Amarilla · registrada.</p><p>Elige una unidad, después toca la región de destino. El asalto exige frontera terrestre rival sin pacto.</p></details>'+s.orders.map(o=>'<p>'+(o.attack?'Asalto':'Marcha')+' · '+o.ids.length+' uds. '+(o.paid?' · '+o.paid+' PM invertidos ':'')+' → '+o.path.join(' → ')+(button('Retirar esta orden','cancelOne',{unit:o.ids[0]}))+'</p>').join('')+'<details><summary>Organización</summary><input id="group" placeholder="Agrupación"><button onclick="issueOrder(\'group\',{unit:unitChoice,group:$(\'group\').value})">Agrupar</button></details>'+[gear,mods].map((list,m)=>'<details><summary>'+(m?'Módulos':'Equipo')+' · precio base</summary>'+(m?'Espacios del vehículo · '+(r.slots[catalog[a.c][0]]||0):'Infantería y especialistas · máximo 2 familias')+list.map((x,j)=>button(x[0]+' · NT '+x[1]+' · '+x[3]+' MAT / '+x[4]+' CRE','install',{unit:a.id,hex,i:j,mod:!!m},!own||hex!==a.hex||x[1]>f.nt||(m?!r.slots[catalog[a.c][0]]||a.mods.includes(j):! /^(CON|ESP)/.test(catalog[a.c][0])||a.gear.length>=2||a.gear.some(k=>gear[k][2]===x[2])))).join('')+'</details>').join('')
+ content='<h2>Movimientos</h2>'+orderHint+'<select id="unit" aria-label="Unidad" onchange="unitChoice=this.value;marchCount=0;draw()">'+f.units.map(u=>'<option '+(u===a?'selected':'')+' value="'+esc(u.id)+'">'+esc(catalog[u.c][1])+' · #'+u.hex+' · '+esc(u.id)+'</option>').join('')+'</select>'+(pool.length?'<select aria-label="Cantidad para la marcha" onchange="marchCount=+this.value;draw()"><option value="0">Grupo · '+esc(a.group)+'</option>'+pool.map((_,k)=>'<option value="'+(k+1)+'" '+(marchCount===k+1?'selected':'')+'>Enviar '+(k+1)+' de '+pool.length+' disponibles</option>').join('')+'</select>':'')+'<button onclick="focusHex('+a.hex+')">◎ Localizar</button><strong>'+(marchCount?'Selección':esc(a.group))+' · '+group.length+' uds.</strong><p>Estado '+a.eo+'% · '+Math.min(...group.map(u=>r.mp(u,i)))+' PM · '+(r.supplied(i,a)?'Abastecida':'Aislada')+'</p><p>'+[...a.gear.map(j=>gear[j][0]),...a.mods.map(j=>mods[j][0])].map(esc).join(' · ')+'</p>'+preview+expansion+(expansion?'<p>Envías '+group.filter(r.eligible).length+' aptas. Solo al llegar con el mínimo y sin disputa.</p>':'')+button('Marchar','move',{unit:a.id,hex,count:marchCount||null},!!problem)+button('Asaltar','assault',{unit:a.id,hex},!!marchCount||d!=='land'||!neighbors.includes(a.hex)||h.terrain==='Mar'||(h.owner??h.occupation)==null||(h.owner??h.occupation)===i||group.some(u=>u.eo<40||s.orders.some(o=>o.ids.includes(u.id)))||s.treaties.some(t=>t.status==='Aceptado'&&t.kind!=='market'&&[t.a,t.b].includes(h.owner??h.occupation)))+button('Explorar','explore',{hex},h.explored.includes(i)||!f.units.some(u=>u.hex===hex&&u.eo>=20&&/^(ESP-01|ESP-08|NAC-14|TER-01|AER-01)$/.test(catalog[u.c][0])))+'<details><summary>Cómo conquistar</summary><p>Marchar registra la ruta. El cierre ejecuta los movimientos. La conquista es automática al cierre si llegas a tierra neutral conectada a tu país.</p><p>Explorar requiere un explorador presente. Cuentan compañías, especialistas y unidades nacionales con al menos 40 % de estado que hayan terminado su ruta. Si dos naciones cumplen, sigue neutral.</p><p>Ruta verde · borrador. Amarilla · registrada.</p><p>Elige una unidad, después toca la región de destino. El asalto exige frontera terrestre rival sin pacto.</p></details>'+s.orders.map(o=>'<p>'+(o.attack?'Asalto':'Marcha')+' · '+o.ids.length+' uds. '+(o.paid?' · '+o.paid+' PM invertidos ':'')+' → '+o.path.join(' → ')+(button('Retirar esta orden','cancelOne',{unit:o.ids[0]}))+'</p>').join('')+'<details><summary>Organización</summary><input id="group" placeholder="Agrupación"><button onclick="issueOrder(\'group\',{unit:unitChoice,group:$(\'group\').value})">Agrupar</button></details>'+[gear,mods].map((list,m)=>'<details><summary>'+(m?'Módulos':'Equipo')+' · precio base</summary>'+(m?'Espacios del vehículo · '+(r.slots[catalog[a.c][0]]||0):'Infantería y especialistas · máximo 2 familias')+list.map((x,j)=>button(x[0]+' · NT '+x[1]+' · '+x[3]+' MAT / '+x[4]+' CRE','install',{unit:a.id,hex,i:j,mod:!!m},!own||hex!==a.hex||x[1]>f.nt||(m?!r.slots[catalog[a.c][0]]||a.mods.includes(j):! /^(CON|ESP)/.test(catalog[a.c][0])||a.gear.length>=2||a.gear.some(k=>gear[k][2]===x[2])))).join('')+'</details>').join('')
  }else content='<h2>Órdenes de movimiento</h2><p>Sin unidades disponibles. Selecciona una región propia y abre Reclutar.</p>';
  }
  if(panel===16){
- const n=f.nt,need=[0,4,7,11,16][n],price=Math.ceil([0,600,1000,1600,2400][n]*(i===3?.85:1)),free=f.r[3]-e.u[3];
+ const n=f.nt,need=[0,4,7,11,16][n],price=Math.ceil([0,600,1000,1600,2400][n]*(i===3?.85:1))-(i===3&&f.last===s.turn?150:0),free=f.r[3]-e.u[3];
  const reasons=[f.techTurn===s.turn&&'Ya avanzaste este turno',r.de<need&&'Faltan '+(need-r.de).toFixed(2)+' de desarrollo',free<price&&'Faltan '+(price-free)+' CRE libres'].filter(Boolean);
- const tech='<section class="card"><strong>Nivel tecnológico '+n+(n<5?' → '+(n+1):' · máximo')+'</strong>'+(n===5?'':'<p>Desarrollo '+r.de.toFixed(2)+' / '+need+'</p><progress value="'+r.de+'" max="'+need+'"></progress><p>'+free+' CRE libres · '+e.u[3]+' en reserva</p>'+button('Subir a NT '+(n+1)+' · '+price+' CRE','tech',{},!!reasons.length)+'<p>'+reasons.join(' · ')+(r.de<need?'. Cada industria ligera aporta 0,25. Con una sola región puedes alcanzar 2,50. Expande tu frontera y anexiona para construir más.':'')+'</p>')+'</section>';
+ const tech='<section class="card"><strong>Nivel tecnológico '+n+(n<5?' → '+(n+1):' · máximo')+'</strong>'+(n===5?'':'<p>Desarrollo '+r.de.toFixed(2)+' / '+need+'</p><progress value="'+r.de+'" max="'+need+'"></progress><p>'+free+' CRE libres · '+e.u[3]+' en reserva</p>'+button('Subir a NT '+(n+1)+' · '+price+' CRE','tech',{},!!reasons.length)+'<p>'+reasons.join(' · ')+(r.de<need?'. Cada industria ligera aporta 0,25. Con una sola región puedes alcanzar 2,50. Conquista regiones vecinas para construir más.':'')+'</p>')+'</section>';
  const lot=o=>'<section class="card"><strong>'+names[o.seller]+' · '+o.qty+' '+resources[o.k]+'</strong><p>'+o.price+' CRE por lote</p>'+button(i===o.seller?'Retirar oferta':'Comprar lote',i===o.seller?'unlistLot':'takeLot',{id:o.id},i!==o.seller&&free<o.price)+'</section>';
  const list=mine=>(s.market||[]).filter(o=>(o.seller===i)===mine).map(lot).join('')||'<p>Sin ofertas abiertas.</p>';
  content='<h2>Mercado</h2><p>'+free+' CRE libres · '+e.u[3]+' reservados</p><details open><summary>Ofertas globales</summary><p>Solo socios con pacto aceptado o acceso al mercado. Se compra el lote completo.</p>'+list(false)+'</details><details><summary>Publicar oferta</summary><p>El recurso queda apartado hasta la venta, retirada o cierre del turno. Máximo 10 lotes.</p><select id="commodity" aria-label="Recurso">'+resources.slice(0,3).map((x,k)=>'<option value="'+k+'">'+x+'</option>').join('')+'</select><label>Cantidad<input id="qty" type="number" inputmode="numeric" min="1" max="99999"></label><label>Precio total en CRE<input id="price" type="number" inputmode="numeric" min="1" max="99999"></label><button onclick="publishLot()">Publicar lote</button></details><details open><summary>Mis ofertas</summary>'+list(true)+'</details><details><summary>Licencias tecnológicas</summary>'+tech+'</details>'
  }
  if(panel===3){
  const wait=Math.max(0,f.last+r.cooldown[i]-s.turn);
- content='<h2>Habilidades nacionales</h2><details open><summary>Habilidad · '+ability[i]+'</summary>'+esc(r.passive[i])+'<p>'+r.activeCosts[i].map((x,j)=>x+' '+resources[j]).join(' · ')+' · Recarga '+r.cooldown[i]+' turnos</p>'+button(wait?'Faltan '+wait+' turnos':'Activar','activate',{},!!wait)+'</details>'
+ content='<h2>Habilidades nacionales</h2><details open><summary>Habilidad · '+ability[i]+'</summary>'+esc(r.passive[i])+'<p>'+r.effects[i]+'</p><p>'+r.activeCosts[i].map((x,j)=>x+' '+resources[j]).join(' · ')+' · Recarga '+r.cooldown[i]+' turnos</p>'+button(wait?'Faltan '+wait+' turnos':'Activar','activate',{},!!wait)+'</details>'
  }
  if(panel===9){content='<h2>Economía</h2><p>'+ (f.r[3]-e.u[3])+' CRE libres · '+e.u[3]+' CRE reservados</p><details open><summary>Balance nacional</summary>'+(e.cap?'<p>Almacén por recurso físico · '+e.cap+'. El excedente de producción se descarta. Se mantienen reservas existentes.</p>':'')+resources.map((x,j)=>'<p>'+x+' · '+f.r[j]+' (+'+e.p[j]+' de '+e.gross[j]+') {−'+e.u[j]+'}</p>').join('')+'</details>'
  }
  if(panel===4||panel===15){
  const offer=(label,key)=>'<button onclick="issueOrder(&quot;'+key+'&quot;,{other:+document.getElementById(&quot;other&quot;).value})">'+label+'</button>';
- content='<h2>'+(panel===4?'Diplomacia':'Comercio')+'</h2><select aria-label="Socio" id="other">'+names.slice(0,s.f.length).map((n,j)=>j===i?'':'<option value="'+j+'">'+n+'</option>').join('')+'</select>'+(panel===4?offer('No agresión','treaty')+offer('Acceso bilateral','access')+offer('Acceso al mercado','market')+'<p>El acceso al mercado solo permite intercambiar lotes. El acceso bilateral también permite tránsito.</p>':'<p>Comercio · requiere acceso aceptado y confirmación del comprador.</p>'+offer('Ofrecer 20 MAT por '+(i===1&&f.last===s.turn?50:i===11&&f.last===s.turn?45:40)+' CRE','offer'))+s.treaties.filter(t=>(t.kind==='sale')===(panel===15)).map(t=>'<section class="card">'+names[t.a]+' → '+names[t.b]+'<p>'+(t.kind==='sale'?'20 MAT por '+t.price+' CRE':t.kind==='market'?'Acceso al mercado':t.kind==='access'?'Acceso bilateral':'No agresión')+' · '+esc(t.status)+'</p>'+(t.b===i&&t.status==='Propuesto'?button(t.kind==='sale'?'Comprar':'Aceptar',t.kind==='sale'?'buy':'accept',{i:t.index}):'')+'</section>').join('')
+ content='<h2>'+(panel===4?'Diplomacia':'Comercio')+'</h2><select aria-label="Socio" id="other">'+names.slice(0,s.f.length).map((n,j)=>j===i||s.f[j].inactive?'':'<option value="'+j+'">'+n+'</option>').join('')+'</select>'+(panel===4?offer('No agresión','treaty')+offer('Acceso bilateral','access')+offer('Acceso al mercado','market')+'<p>El acceso al mercado solo permite intercambiar lotes. El acceso bilateral también permite tránsito.</p>':'<p>Comercio · requiere acceso aceptado y confirmación del comprador.</p>'+offer('Ofrecer 20 MAT por '+(i===1&&f.last===s.turn?50:i===11&&f.last===s.turn?45:40)+' CRE','offer'))+s.treaties.filter(t=>(t.kind==='sale')===(panel===15)).map(t=>'<section class="card">'+names[t.a]+' → '+names[t.b]+'<p>'+(t.kind==='sale'?'20 MAT por '+t.price+' CRE':t.kind==='market'?'Acceso al mercado':t.kind==='access'?'Acceso bilateral':'No agresión')+' · '+esc(t.status)+'</p>'+(t.b===i&&t.status==='Propuesto'?button(t.kind==='sale'?'Comprar':'Aceptar',t.kind==='sale'?'buy':'accept',{i:t.index}):'')+'</section>').join('')
  }
  const receipt=f.settlement;
  if(panel===9&&receipt)content+='<details><summary>Liquidación del turno '+receipt.turn+'</summary>'+resources.map((x,k)=>'<p>'+x+' · '+receipt.before[k]+' + '+receipt.production[k]+' − '+receipt.upkeep[k]+' → '+receipt.after[k]+'</p>').join('')+'</details>';
@@ -264,6 +322,32 @@ function draw(){
 
 }
 setInterval(()=>{if(!demo&&!document.hidden&&v)refresh()},15000);
-if(sessionStorage.twSession){({token,userKey}=JSON.parse(sessionStorage.twSession));id=localStorage.getItem(userKey);lobby();if(id)refresh()}
+if(typeof location!=='undefined'&&/^#(access_token|error)=/.test(location.hash)){
+ const result=new URLSearchParams(location.hash.slice(1));history.replaceState(null,'',location.pathname);
+ $('status').hidden=false;$('status').textContent=result.has('error')?'Enlace vencido o inválido. Reenvía la confirmación.':'Correo confirmado. Entra con tu contraseña.'
+}
+if($('nationPreview'))$('nationPreview').innerHTML=nationList(15,[],true);
+if(pendingInvite)$('welcome').textContent='Invitación recibida · entra o regístrate para unirte';
+if(sessionStorage.twSession){({token,userKey,refreshKey,expires}=JSON.parse(sessionStorage.twSession));run(enterLobby)}
 fetch(cfg.url+'/functions/v1/trywin').then(r=>r.json()).then(d=>$('health').textContent=d.ready?'● Servidor conectado':'Servidor sin confirmar').catch(()=>$('health').textContent='Sin conexión al servidor')
 function publishLot(){return issueOrder('listLot',{k:+$('commodity').value,qty:+$('qty').value,price:+$('price').value})}
+
+function inviteBox(){return '<details><summary>Invitación privada</summary><input readonly aria-label="Enlace privado" onclick="this.select()" value="'+gameURL+'#invite='+esc(v.invite)+'"><button onclick="copyLink(this)">Copiar enlace</button><p>Código · '+esc(v.invite)+'</p></details>'}
+async function copyLink(btn){let field=btn.previousElementSibling;try{await navigator.clipboard.writeText(field.value);btn.textContent='Enlace copiado'}catch{field.focus();field.select();btn.textContent='Mantén pulsado para copiar'}}
+function waitingRoom(){
+ const picked=v.taken.filter(x=>x>=0),slots=v.slots||v.size;
+ const head='<small>SALA PRIVADA · '+picked.length+' / '+slots+' naciones</small>';
+ if(v.gm)return head+'<h2>Sala de espera</h2>'+inviteBox()+'<p>'+esc(picked.map(j=>names[j]).join(' · ')||'Esperando jugadores')+'</p><p>'+v.taken.filter(x=>x<0).length+' sin elegir. Al iniciar se cierra el acceso y se sortean las capitales.</p><button class="gold" '+(!picked.length?'disabled':'')+' onclick="beginGame()">Iniciar partida</button>';
+ if(v.actor>=0)return head+'<h2>'+names[v.actor]+'</h2><p>Tu nación está reservada. Espera al inicio del GM. Esta pantalla se actualiza automáticamente.</p>';
+ if(v.waiting===false||picked.length>=slots)return head+'<h2>Selección cerrada</h2>';
+ return head+'<h2>Elige nación</h2><p>Compara antes de confirmar. La capital se asigna al azar en tierra firme.</p>'+nationList(v.size,picked)
+}
+function nationList(size=15,picked=[],preview=false){
+ const profiles=simulate(null,null,'profiles',{});
+ return '<div class="profiles">'+profiles.slice(0,size).map((x,i)=>{
+ const [unit,nt,people,mat,cre]=x.special;
+ return '<details><summary>'+x.name+' · '+x.passive.split(' · ')[0]+(picked.includes(i)?' · Ocupada':'')+'</summary><p>'+x.passive+'</p><strong>'+x.ability+'</strong><p>'+x.effect+'</p><p>'+x.price.map((n,k)=>n?n+' '+resources[k]:'').filter(Boolean).join(' + ')+' · cada '+x.delay+' turnos</p><p>Exclusiva · '+unit+' · NT '+nt+' · '+people+' personas · '+mat+' MAT / '+cre+' CRE</p><button '+(preview?'hidden disabled':picked.includes(i)?'disabled':'')+' onclick="chooseNation('+i+')">Elegir '+x.name+'</button></details>'
+ }).join('')+'</div>'
+}
+function chooseNation(i){if(confirm('¿Confirmar '+names[i]+'? No podrás cambiar de nación en esta sala.'))return issueOrder('claim',{},i)}
+function beginGame(){if(confirm('¿Empezar con '+v.taken.filter(x=>x>=0).length+' naciones? Se cerrará el acceso a nuevos jugadores.'))return issueOrder('start')}

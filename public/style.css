@@ -164,3 +164,16 @@ main:has(#actions:not([hidden])) .place,main:has(#actions:not([hidden])) .hint{d
 .place #fold{float:right;font-size:12px;color:#efd39b;padding:6px;min-height:34px;touch-action:none}
 .place.folded>:not(#fold,small,b){display:none!important}
 @media(min-width:731px){.place{right:16px;left:auto;bottom:16px}#mini{left:16px;right:auto}}
+body:not(:has(#atlas)) #status:not(:empty):not([hidden]){position:fixed;bottom:12px;left:5vw;right:5vw;max-width:600px;margin:auto;padding:14px;z-index:20;color:#ffe4ab;background:#15333c;border:1px solid #b39358;border-radius:10px;pointer-events:none}
+main:has(.profiles),main:has(#actions>small:first-child){display:block;height:auto;overflow:visible}
+main:not(:has(#atlas)) #actions:not(:empty){position:static;margin:12px auto;width:min(94%,850px);max-height:68dvh;overflow:auto;padding:18px;background:#112934;border-radius:14px}
+.profiles summary{color:#f0ce8c;padding:14px 4px;cursor:pointer}
+.profiles details{border-bottom:1px solid #ffffff20}
+.goal{color:#ffdb90;font-size:13px;margin:4px 0}
+.place.folded .goal{display:none}
+#auth input,#online input{font-size:16px}
+.nationGuide{margin:16px 0;max-width:540px;background:#102932;padding:12px;text-align:left;border-radius:10px}
+.nationGuide summary{cursor:pointer;color:#efcf94}
+.nationGuide .profiles{max-height:42dvh;overflow:auto}
+.nationGuide .profiles p{font:15px/1.45 system-ui;margin:8px 0}
+.nationGuide button[hidden]{display:none!important}

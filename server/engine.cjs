@@ -4,7 +4,40 @@ const localStorage={getItem:()=>null,setItem:()=>{}}; const fields={}; const doc
 const names=['Helion','Meridian','Varkhan','Axiom','Zephyr','Verdantia','Nacre','Obsidiana','Ferrum','Solarys','Umbra','Concordia','Atlas','Horizon','Phoenix'];const colors=names.map((_,i)=>`hsl(${i*137.508%360} 45% 48%)`);const catalog=[["CON-01", "Compañía regular", 1, 100, 30, 100, 4, 0, 5, 2], ["CON-02", "Guardia territorial", 1, 80, 20, 80, 3, 0, 4, 1], ["CON-03", "Compañía móvil", 2, 100, 60, 160, 5, 3, 8, 4], ["CON-04", "Compañía pesada", 2, 100, 90, 200, 6, 2, 10, 2], ["CON-05", "Compañía avanzada", 3, 80, 130, 280, 6, 4, 14, 3], ["CON-06", "Cuerpo mecanizado", 4, 80, 220, 450, 8, 8, 22, 3], ["ESP-01", "Exploradores", 1, 25, 25, 90, 2, 0, 5, 3], ["ESP-02", "Ingenieros", 1, 30, 40, 110, 2, 0, 6, 2], ["ESP-03", "Equipo sanitario", 1, 20, 25, 100, 3, 0, 5, 2], ["ESP-04", "Comunicaciones", 2, 20, 50, 140, 2, 2, 8, 3], ["ESP-05", "Recuperación", 2, 30, 60, 160, 3, 2, 8, 2], ["ESP-06", "Inteligencia", 2, 15, 45, 180, 2, 2, 10, 3], ["ESP-07", "Especialistas avanzados", 3, 40, 100, 300, 4, 3, 15, 3], ["ESP-08", "Equipo científico", 3, 20, 90, 280, 3, 4, 14, 3], ["TER-01", "Explorador terrestre", 1, 5, 50, 100, 1, 2, 5, 5], ["TER-02", "Transporte terrestre", 1, 5, 60, 120, 1, 3, 6, 4], ["TER-03", "Blindado ligero", 2, 8, 100, 220, 2, 5, 10, 4], ["TER-04", "Blindado medio", 3, 10, 180, 380, 2, 8, 18, 3], ["TER-05", "Blindado pesado", 3, 15, 300, 600, 3, 12, 28, 2], ["TER-06", "Fortaleza terrestre", 4, 40, 650, 1200, 6, 25, 55, 1], ["TER-07", "Plataforma trascendente", 5, 25, 900, 1800, 5, 35, 80, 3], ["AER-01", "Aeronave exploradora", 2, 4, 100, 220, 1, 6, 12, 7], ["AER-02", "Aeronave de intervención", 2, 5, 160, 350, 2, 10, 18, 6], ["AER-03", "Transporte aéreo", 3, 12, 240, 500, 3, 15, 25, 6], ["AER-04", "Dirigible estratégico", 3, 30, 400, 850, 5, 20, 40, 4], ["AER-05", "Aeronave avanzada", 4, 8, 550, 1100, 3, 25, 50, 8], ["AER-06", "Plataforma celeste", 5, 40, 1000, 2200, 8, 45, 95, 5], ["NAV-01", "Patrullera", 1, 15, 90, 180, 2, 4, 9, 4], ["NAV-02", "Transporte marítimo", 1, 20, 120, 240, 3, 5, 12, 3], ["NAV-03", "Escolta naval", 2, 35, 220, 450, 4, 9, 22, 4], ["NAV-04", "Crucero industrial", 3, 70, 450, 900, 8, 18, 45, 3], ["NAV-05", "Nave capital", 4, 120, 800, 1600, 14, 30, 80, 2], ["NAV-06", "Plataforma oceánica", 5, 160, 1300, 2800, 20, 50, 120, 2], ["NAC-01", "TITAN", 2, 30, 90, 200, 3, 3, 10, 2], ["NAC-02", "ARGOS", 2, 10, 90, 180, 2, 4, 9, 4], ["NAC-03", "BASTION", 2, 100, 100, 220, 6, 2, 11, 2], ["NAC-04", "ORACLE", 3, 20, 140, 350, 3, 6, 18, 3], ["NAC-05", "TEMPEST", 2, 6, 110, 220, 2, 5, 11, 6], ["NAC-06", "CERES", 2, 25, 70, 160, 3, 2, 8, 3], ["NAC-07", "AUREUS", 2, 15, 60, 200, 2, 2, 10, 3], ["NAC-08", "NOX", 3, 40, 160, 350, 5, 4, 18, 3], ["NAC-09", "LEGION", 2, 8, 90, 190, 2, 4, 9, 4], ["NAC-10", "HELIOS", 3, 12, 160, 320, 2, 5, 16, 3], ["NAC-11", "SPECTRE", 2, 15, 70, 220, 2, 3, 11, 4], ["NAC-12", "HARMONIA", 2, 15, 50, 180, 2, 1, 9, 3], ["NAC-13", "COLOSSUS", 3, 20, 220, 420, 4, 9, 20, 3], ["NAC-14", "ODYSSEY", 2, 25, 80, 200, 3, 3, 10, 4], ["NAC-15", "REBIRTH", 2, 30, 90, 200, 3, 3, 10, 2]];const buildings=[['Materiales',60,120,0,15],['Suministros',60,120,1,15],['Energía',80,150,2,20],['Créditos',80,160,3,40]];function fresh(){let h=Array.from({length:150},(_,i)=>({id:i,owner:null,terrain:i%11===0?'Montaña':i%7===0?'Bosque':'Llanura',build:[]}));let f=names.map((name,i)=>{let x=(i%5)*3,y=Math.floor(i/5)*3;let ids=[y*15+x,y*15+x+1,(y+1)*15+x,(y+1)*15+x+1];ids.forEach(j=>h[j].owner=i);return {name,r:[600,400,300,1000],nt:1,units:Array.from({length:4},(_,j)=>({id:`${i}-${j}`,c:0,hex:ids[0],group:'I Cuerpo',eo:100})),capital:ids[0]}});return {turn:1,h,f,orders:[],treaties:[],log:['Partida fundada'],seq:100}}let s;try{s=JSON.parse(localStorage.getItem('trywin061'))||fresh()}catch{s=fresh()}let nation=0,selected=s.f[0].capital,tab='Nación';const $=id=>document.getElementById(id);function save(){localStorage.setItem('trywin061',JSON.stringify(s))}function note(t){s.log.unshift(`T${s.turn}: ${t}`)}function commit(t){note(t);save()}function econ(i){let p=[60,60,60,200],u=[0,9,30,30];s.h.filter(h=>h.owner===i).forEach(h=>h.build.forEach(b=>{p[buildings[b][3]]+=buildings[b][4];u[2]+=b===2?0:5}));s.f[i].units.forEach(a=>{let c=catalog[a.c];u[1]+=c[6];u[2]+=c[7];u[3]+=c[8]});return {p,u}}function spend(mat,cre,extra=[0,0,0]){let f=s.f[nation],u=econ(nation).u;if(f.r[0]<mat||f.r[1]<u[1]+extra[0]||f.r[2]<u[2]+extra[1]||f.r[3]-cre<u[3]+extra[2])return false;f.r[0]-=mat;f.r[3]-=cre;return true}function build(i){let h=s.h[selected],b=buildings[i];if(h.owner!==nation||h.build.length>=4||!spend(b[1],b[2],[0,i===2?0:5,0]))return alert('Orden no válida: propiedad, espacio o reservas');h.build.push(i);commit('Construcción: '+b[0])}function recruit(i){let f=s.f[nation],c=catalog[i],cap=400+150*s.h.filter(h=>h.owner===nation).length;if(s.h[selected].owner!==nation||f.nt<c[2]||f.units.reduce((a,u)=>a+catalog[u.c][3],0)+c[3]>cap||!spend(c[4],c[5],c.slice(6,9)))return alert('Requisitos insuficientes');f.units.push({id:String(++s.seq),c:i,hex:selected,group:'Reserva',eo:100});commit('Reclutamiento: '+c[1])}function adj(a,b){return neighbors(a).includes(b)}function treaty(){let other=Number($('other').value);if(other===nation)return;s.treaties.push({a:nation,b:other,status:'Propuesto'});commit('Pacto de no agresión propuesto')}function accept(i){let t=s.treaties[i];if(t.kind==='sale'||t.b!==nation||t.status!=='Propuesto')return;t.status='Aceptado';commit('Pacto aceptado')}function group(){let u=s.f[nation].units.find(u=>u.id===$('unit').value);let g=$('group').value.trim();if(s.orders.some(o=>o.ids.includes(u?.id)))throw Error('Retira primero la orden pendiente');if(!u||!g)return;u.group=g.slice(0,40);commit('Agrupación actualizada')}
 const industry=[[[100,180,30,5],[240,420,75,12],[450,800,130,22],[850,1500,240,40]],[[80,160,30,5],[200,380,75,12],[380,720,130,22],[720,1350,240,40]],[[90,180,30,0],[220,420,75,0],[420,800,130,0],[800,1500,240,0]],[[100,220,25,5],[240,500,60,12],[460,900,100,22],[880,1650,180,40]]];const family=['CEX','CAB','EEN','DCO'],space=[1,2,3,5],dev=[25,60,100,180];
 const ability=['Movilización industrial','Corredor mercantil','Bastión inexpugnable','Proyecto de ruptura','Marcha del horizonte','Cosecha extraordinaria','Fondo de inversión','Protocolo de excelencia','Fabricación en serie','Sobrecarga controlada','Red de observación','Cumbre de cooperación','Puente logístico','Gran expedición','Renacimiento nacional'];
-const passive=['+15% MAT; +20% energía industrial','+25% comercio; +15% mantenimiento monetario de combate','+15% defensa; −1 MOV','−15% coste NT; +10% MAT industria ligera','+1 MOV; +15% CRE industria pesada/colosal','+15% SUM; −15% MAT','+10% ingresos; +15% MAT CEX/EEN','+15% especialistas; +20% CRE reclutamiento','−10% MAT equipo; +15% MAT módulos avanzados','+15% ENE; −15% SUM','+15% inteligencia; −10% administración','−10% administración con tratados; penalización estabilidad','+20% logística; +10% CRE industria','−15% MAT expansión; +15% CRE modernización','−20% reparación; +10% CRE industria pesada/colosal'];
+const passive=[
+'Industria · +15 % MAT. El consumo energético base e industrial sube 20 %.',
+'Comercio · +10 % ingresos CRE. Las compañías convencionales cuestan 15 % más CRE por turno.',
+'Defensa · +15 % fuerza al defender. Compañías y vehículos pierden 1 PM, mínimo 1.',
+'Tecnología · −15 % CRE al subir de nivel. La industria ligera requiere 10 % más MAT.',
+'Movilidad · +1 PM. Industrias pesadas y colosales cuestan 15 % más CRE.',
+'Agricultura · +15 % SUM y −15 % MAT.',
+'Inversión · +10 % ingresos CRE. Industrias de materiales y energía requieren 15 % más MAT.',
+'Élite · +15 % fuerza de especialistas. Reclutar compañías y especialistas cuesta 20 % más CRE.',
+'Equipo · −10 % MAT en equipo personal. Módulos NT 3 o superior requieren 15 % más MAT.',
+'Energía · +15 % ENE y −15 % SUM.',
+'Inteligencia · explorar da 10 MAT adicionales. La administración cuesta 3 CRE adicionales por turno.',
+'Diplomacia · ahorra 10 CRE por turno con al menos un pacto aceptado. Sin pacto paga 5 CRE más.',
+'Logística · las unidades aisladas pierden 10 puntos de estado en vez de 20 antes de la recuperación. Industria +10 % CRE.',
+'Expansión · una unidad menos para conquistar, mínimo 3. Ampliaciones +15 % CRE.',
+'Recuperación · sin déficit recupera 15 puntos de estado en vez de 10. Construcción directa pesada y colosal +10 % CRE.'
+];
+const effects=[
+'−20 % MAT en las tres próximas obras industriales de este turno.',
+'Los nuevos contratos directos de 20 MAT se ofrecen por 50 CRE en vez de 40 este turno. Requieren comprador.',
+'Recupera 10 puntos de estado en todas tus unidades dañadas ahora.',
+'Descuento adicional de 150 CRE en la licencia de este turno. Activa antes de comprar.',
+'+2 PM este turno, además del bono permanente.',
+'La bonificación de SUM sube al 40 % este turno.',
+'−20 % CRE en las tres próximas obras industriales de este turno.',
+'Recupera 10 puntos de estado en todas tus unidades dañadas ahora.',
+'El descuento de MAT sube al 30 % en las cinco próximas compras de equipo personal del turno.',
+'La bonificación de ENE sube al 40 % este turno.',
+'Detecta contactos hasta dos regiones de tus unidades este turno.',
+'Los nuevos contratos directos de 20 MAT se ofrecen por 45 CRE en vez de 40 este turno. Requieren comprador.',
+'Todas las unidades quedan abastecidas durante este turno.',
+'Cada exploración otorga 40 MAT en vez de 20 durante este turno.',
+'Recupera 20 puntos de estado en todas tus unidades dañadas ahora.'
+];
 const activeCosts=[[0,0,0,60],[0,0,0,40],[60,40,0,0],[0,0,30,100],[0,30,60,0],[0,0,20,30],[0,0,0,40],[0,30,0,80],[0,0,40,0],[40,0,0,0],[0,0,20,80],[0,0,0,60],[0,0,0,40],[0,60,30,0],[0,0,0,40]], cooldown=[4,5,4,4,4,3,5,4,4,3,4,5,5,4,4];
 const implemented=[0,3,4,5,6,8,9];
 const oldFresh=fresh;fresh=function(){let v=oldFresh();v.version=61;v.f.forEach((f,i)=>{let hs=v.h.filter(h=>h.owner===i);hs.forEach((h,j)=>h.build=[[j,0],[j,0]]);f.last=-100;f.uses=0;f.research=[];f.units.forEach(u=>{u.gear=[];u.mods=[]})});return v};if(s.version!==61)s=fresh();
@@ -13,15 +46,17 @@ function active(i){return s.f[i].last===s.turn}
 const gearNames=[['Kit de protección','Equipo de reconocimiento','Herramientas industriales','Armamento estándar'],['Protección reforzada','Comunicaciones mejoradas','Equipo de movilidad','Armamento mejorado'],['Protección compuesta','Sistema de sensores','Sistema de coordinación','Armamento avanzado'],['Protección automatizada','Sensores integrados','Soporte autónomo','Armamento superior'],['Protección trascendente','Sensor de la antigua era','Núcleo de coordinación','Armamento singular']];const gearPrices=[[[30,60],[20,50],[25,50],[30,70]],[[60,120],[40,100],[50,110],[60,140]],[[100,220],[80,180],[70,160],[110,240]],[[180,380],[140,300],[160,340],[200,420]],[[300,650],[250,550],[280,600],[350,750]]];const gear=gearNames.flatMap((a,l)=>a.map((n,j)=>[n,l+1,j,...gearPrices[l][j],[0,1,2,4,6][l],[2,4,7,12,20][l]]));
 const mods=[['Protección adicional',2,2,60,100,1,3],['Propulsión mejorada',2,2,70,140,2,4],['Sensores',2,1,40,80,1,2],['Comunicaciones',2,1,30,70,1,2],['Transporte',2,2,50,90,1,3],['Soporte operativo',3,2,80,160,2,4],['Reparación',3,2,90,180,2,5],['Núcleo energético',3,2,100,220,-3,5],['Módulo de potencia',3,2,120,240,3,6],['Protección avanzada',4,3,180,350,3,8],['Propulsión avanzada',4,3,200,400,4,9],['Núcleo singular',5,4,350,700,6,15]];const slots={'TER-03':3,'TER-04':6,'TER-05':8,'TER-06':12,'TER-07':14,'AER-03':4,'AER-04':6,'AER-05':8,'AER-06':12,'NAV-03':4,'NAV-04':8,'NAV-05':12,'NAV-06':16};
 function unitUp(a,i){let c=catalog[a.c],g=(a.gear||[]).map(j=>gear[j]),m=(a.mods||[]).map(j=>mods[j]);return [c[6],Math.max(Math.ceil(c[7]/2),c[7]+m.reduce((n,x)=>n+x[5],0))+g.reduce((n,x)=>n+x[5],0),Math.ceil(c[8]*(i===1&&c[0].startsWith('CON')?1.15:1))+g.reduce((n,x)=>n+x[6],0)+m.reduce((n,x)=>n+x[6],0)]}
-econ=function(i){let core=s.layout==="distritos-1"?30:0,p=[core,core,core,Math.round(de(i)*100)],u=[0,9,core/2,30];s.h.filter(h=>h.owner===i).forEach(h=>h.build.forEach(([k,l])=>{let b=industry[k][l];if(k<3)p[k]+=b[2];u[2]+=b[3]}));if(i===0){p[0]*=1.15;u[2]*=1.2}if(i===5){p[0]*=.85;p[1]*=active(i)?1.4:1.15}if(i===9){p[1]*=.85;p[2]*=active(i)?1.4:1.15}if(i===6)p[3]*=1.1;s.f[i].units.forEach(a=>unitUp(a,i).forEach((v,j)=>u[j+1]+=v));const cap=1200+100*s.h.filter(h=>h.owner===i).length;
+econ=function(i){let core=s.layout==="distritos-1"?30:0,p=[core,core,core,Math.round(de(i)*100)],u=[0,9,core/2,30];s.h.filter(h=>h.owner===i).forEach(h=>h.build.forEach(([k,l])=>{let b=industry[k][l];if(k<3)p[k]+=b[2];u[2]+=b[3]}));if(i===0){p[0]*=1.15;u[2]*=1.2}if(i===5){p[0]*=.85;p[1]*=active(i)?1.4:1.15}if(i===9){p[1]*=.85;p[2]*=active(i)?1.4:1.15}if(i===6||i===1)p[3]*=1.1;
+if(i===10)u[3]+=3;
+if(i===11)u[3]+=s.treaties.some(t=>t.status==='Aceptado'&&[t.a,t.b].includes(i))?-10:5;s.f[i].units.forEach(a=>unitUp(a,i).forEach((v,j)=>u[j+1]+=v));const cap=1200+100*s.h.filter(h=>h.owner===i).length;
 const gross=p.map(v=>Math.floor(v+1e-9)),upkeep=u.map(v=>Math.ceil(v-1e-9));
 const received=gross.map((x,j)=>s.version>=80&&j<3?Math.min(x,upkeep[j]+Math.max(0,cap-s.f[i].r[j])):x);
 return {p:received,u:upkeep,gross,cap:s.version>=80?cap:null}};
 function buildCost(k,l,prev=-1){let b=industry[k][l],old=prev<0?[0,0,0,0]:industry[k][prev],m=0,c=0;if(nation===0&&active(0)&&s.f[0].uses<3)m-=.2;if(nation===6&&active(6)&&s.f[6].uses<3)c-=.2;if(nation===3&&l===0)m+=.1;if(nation===6&&(k===0||k===2))m+=.15;if(nation===4&&l>=2)c+=.15;if(nation===12)c+=.1;if(nation===13&&prev>=0)c+=.15;if(nation===14&&l>=2&&prev<0)c+=.1;return [Math.ceil((b[0]-old[0])*(1+m)),Math.ceil((b[1]-old[1])*(1+c)),Math.ceil((b[3]-old[3])*(nation===0?1.2:1))]}
 function construct(k,l,j=-1){let h=s.h[selected],f=s.f[nation],prev=j<0?-1:h.build[j]?.[1];if(h.owner!==nation||f.nt<l+1||j>=0&&!h.build[j]||j>=0&&(h.build[j][0]!==k||l!==prev+1)||h.build.reduce((n,b)=>n+space[b[1]],0)+space[l]-(prev<0?0:space[prev])>6)return alert('Propiedad, NT o espacio insuficiente');let [m,c,e]=buildCost(k,l,prev);if(!spend(m,c,[0,e,0]))return alert('Reservas insuficientes');if(j<0)h.build.push([k,l]);else h.build[j]=[k,l];if([0,6].includes(nation)&&active(nation))f.uses++;commit('Industria '+family[k]+' nivel '+(l+1))}
 recruit=function(i){let f=s.f[nation],c=catalog[i];if(s.h[selected].owner!==nation||f.nt<c[2]||c[0].startsWith('NAV')||c[0].startsWith('NAC')&&i-33!==nation||f.units.reduce((n,a)=>n+catalog[a.c][3],0)+c[3]>400+150*s.h.filter(h=>h.owner===nation).length)return alert('Requisitos insuficientes; naval deshabilitado en este mapa');let a={id:String(++s.seq),c:i,hex:selected,group:'Reserva',eo:100,gear:[],mods:[]};if(!spend(c[4],Math.ceil(c[5]*(nation===7&&/^(CON|ESP)/.test(c[0])?1.2:1)),unitUp(a,nation)))return alert('Reservas insuficientes');f.units.push(a);commit('Reclutamiento '+c[1])};
-function tech(){let f=s.f[nation],n=f.nt;if(n>=5||f.techTurn===s.turn||de(nation)<[0,4,7,11,16][n])return alert('Requisitos de tecnología');if(!spend(0,Math.ceil([0,600,1000,1600,2400][n]*(nation===3?.85:1))))return alert('Créditos insuficientes');f.nt++;f.techTurn=s.turn;commit('NT-'+f.nt)}
-function activate(){let f=s.f[nation],cost=activeCosts[nation],e=econ(nation);if(!implemented.includes(nation)||s.turn<f.last+cooldown[nation]||f.r.some((r,j)=>r-cost[j]<e.u[j]))return alert('No disponible');f.r=f.r.map((r,j)=>r-cost[j]);f.last=s.turn;f.uses=0;commit(ability[nation])}
+function tech(){let f=s.f[nation],n=f.nt;if(n>=5||f.techTurn===s.turn||de(nation)<[0,4,7,11,16][n])return alert('Requisitos de tecnología');if(!spend(0,Math.ceil([0,600,1000,1600,2400][n]*(nation===3?.85:1))-(nation===3&&active(3)?150:0)))return alert('Créditos insuficientes');f.nt++;f.techTurn=s.turn;commit('NT-'+f.nt)}
+function activate(){if(nation===3&&(s.f[3].techTurn===s.turn||s.f[3].nt>=5||de(3)<[0,4,7,11,16][s.f[3].nt]))return alert('Requiere una licencia desbloqueada pendiente de compra');let f=s.f[nation],cost=activeCosts[nation],e=econ(nation);if(!implemented.includes(nation)||s.turn<f.last+cooldown[nation]||f.r.some((r,j)=>r-cost[j]<e.u[j]))return alert('No disponible');f.r=f.r.map((r,j)=>r-cost[j]);f.last=s.turn;f.uses=0;commit(ability[nation])}
 function research(){let f=s.f[nation];if(f.researchTurn===s.turn)return alert('Una investigación por turno');let n=$('researchName').value.trim();if(!n)return;let roll=1+Math.floor(Math.random()*10),q=roll+3*(f.nt-1)+(nation===3&&active(3)?2:0);f.research.push({n:n.slice(0,80),q,roll});f.researchTurn=s.turn;commit('Investigación '+n+' calidad '+q+'; pendiente de aprobación GM')}
 function install(j,isMod){let f=s.f[nation],a=f.units.find(a=>a.id===$('unit').value),x=(isMod?mods:gear)[j];if(!a||a.hex!==selected||s.h[selected].owner!==nation||f.nt<x[1])return alert('Requisitos insuficientes');let list=isMod?a.mods:a.gear;if(list.includes(j))return alert('Ya instalado');if(isMod){if(list.reduce((n,k)=>n+mods[k][2],0)+x[2]>(slots[catalog[a.c][0]]||0)||[0,9].every(k=>k===j||list.includes(k))&&[0,9].includes(j)||[1,10].every(k=>k===j||list.includes(k))&&[1,10].includes(j))return alert('Espacio o incompatibilidad')}else if(!/^(CON|ESP)/.test(catalog[a.c][0])||list.length>=2||list.some(k=>gear[k][2]===x[2]))return alert('Espacio o familia incompatible');let before=unitUp(a,nation);list.push(j);let after=unitUp(a,nation);list.pop();let m=x[3],c=x[4];if(nation===8)m=Math.ceil(m*(isMod?(x[1]>=3?1.15:1):active(8)&&f.uses<5?.7:.9));if(!spend(m,c,after.map((v,k)=>Math.max(0,v-before[k]))))return alert('Reservas insuficientes');list.push(j);if(nation===8&&!isMod&&active(8))f.uses++;commit('Instalado '+x[0])}
 
@@ -72,7 +107,18 @@ function cost(h,d){return d!=='land'?1:h.terrain==='Montaña'?3:['Bosque','Ruina
 function mp(a,i){return Math.max(1,catalog[a.c][9]+(i===4?1+(active(i)?2:0):0)-(i===2&&/^(CON|TER)/.test(catalog[a.c][0])?1:0)+(a.mods.includes(1)?1:0)+(a.mods.includes(10)?2:0))}
 function route(i,d,from,to){let dist={[from]:0},prev={},q=[from];while(q.length){q.sort((a,b)=>dist[a]-dist[b]);let a=q.shift();if(a===to){let p=[];while(a!==from){p.unshift(a);a=prev[a]}return p}for(let b of neighbors(a)){if(!pass(i,d,s.h[b])||s.h[b].occupation!==null&&s.h[b].occupation!==i)continue;let n=dist[a]+cost(s.h[b],d);if(n<(dist[b]??Infinity)){dist[b]=n;prev[b]=a;if(!q.includes(b))q.push(b)}}}return null}
 function members(i,id){let f=s.f[i],a=f.units.find(u=>u.id===id);return !a?[]:a.group==='Reserva'?[a]:f.units.filter(u=>u.group===a.group&&u.hex===a.hex&&domain(u)===domain(a))}
-function orderMove(id,to){let a=members(nation,id);if(!a.length||a.some(u=>u.eo<20||s.orders.some(o=>o.ids?.includes(u.id))))return false;let d=domain(a[0]),p=route(nation,d,a[0].hex,to);if(!p?.length)return false;if(d==='air'&&(!s.h[to].base||s.h[to].owner!==nation||p.length>Math.min(...a.map(u=>mp(u,nation)))))return false;s.orders.push({nation,ids:a.map(u=>u.id),path:p,domain:d});commit('Ruta registrada');return true}
+function available(i,id){
+ const a=s.f[i].units.find(u=>u.id===id);
+ if(!a||!eligible(a))return [];
+ const pool=s.f[i].units.filter(u=>u.hex===a.hex&&eligible(u)&&!s.orders.some(o=>o.ids.includes(u.id)));
+ return pool.includes(a)?[a,...pool.filter(u=>u!==a)]:[]
+}
+function orderMove(id,to){let a=members(nation,id);
+ if(args.count!=null){
+  const pool=available(nation,id);
+  a=pool.slice(0,integer(args.count,1,pool.length))
+ }
+if(!a.length||a.some(u=>u.eo<20||s.orders.some(o=>o.ids?.includes(u.id))))return false;let d=domain(a[0]),p=route(nation,d,a[0].hex,to);if(!p?.length)return false;if(d==='air'&&(!s.h[to].base||s.h[to].owner!==nation||p.length>Math.min(...a.map(u=>mp(u,nation)))))return false;s.orders.push({nation,ids:a.map(u=>u.id),path:p,domain:d});commit('Ruta registrada');return true}
 function canShop(a,b){return a===b||s.treaties.some(t=>t.status==='Aceptado'&&t.kind!=='sale'&&[t.a,t.b].includes(a)&&[t.a,t.b].includes(b))}
 function friends(a,b){return s.treaties.some(t=>t.kind!=='market'&&t.status==='Aceptado'&&((t.a===a&&t.b===b)||(t.a===b&&t.b===a)))}
 function assault(id,target){
@@ -84,7 +130,7 @@ function assault(id,target){
 function battles(attacks){
  const losses=new Map(),moves=[],targets=[...new Set(attacks.map(o=>o.path[0]))].sort((a,b)=>a-b);
  const ids=new Set(attacks.flatMap(o=>o.ids));
- const strength=(i,list)=>list.reduce((n,u)=>n+Math.max(1,Math.round((4+catalog[u.c][2]+Math.min(2,u.gear.length+u.mods.length))*u.eo/100*(supplied(i,u)?1:.7))),0);
+ const strength=(i,list)=>list.reduce((n,u)=>n+Math.max(1,Math.round((4+catalog[u.c][2]+Math.min(2,u.gear.length+u.mods.length))*u.eo/100*(supplied(i,u)?1:.7)*(i===7&&catalog[u.c][0].startsWith('ESP')?1.15:1))),0);
  for(const j of targets){
    const h=s.h[j],d=h.owner??h.occupation;
    const sides=[{i:d,list:s.f[d].units.filter(a=>a.hex===j&&domain(a)==='land'&&a.eo>=20&&!ids.has(a.id))}];
@@ -95,7 +141,7 @@ function battles(attacks){
    }
    if(sides.length<2)continue;
    for(const x of sides){
-    x.base=strength(x.i,x.list)+(x.i===d?({Montaña:4,Bosque:2}[h.terrain]||0)+(s.f[d].capital===j?4:0):0);
+    x.base=Math.round(strength(x.i,x.list)*(x.i===d&&x.i===2?1.15:1))+(x.i===d?({Montaña:4,Bosque:2}[h.terrain]||0)+(s.f[d].capital===j?4:0):0);
     x.die=x.list.length?1+Math.floor(Math.random()*6):0;x.score=x.base+x.die
    }
    sides.sort((a,b)=>b.score-a.score);
@@ -121,13 +167,38 @@ if(c>budget){o.paid=(o.paid||0)+budget;break}
 delete o.paid;budget-=c;a.forEach(u=>u.hex=h.id);o.path.shift()}if(o.path.length)pending.push(o)}s.orders=pending}
 function connected(i,id){let h=s.h[id];if(h.owner!==i)return false;let q=[s.f[i].capital],seen=new Set(q);while(q.length){let a=q.shift();if(a===id)return true;for(let b of neighbors(a))if(!seen.has(b)&&s.h[b].owner===i&&s.h[b].occupation===null){seen.add(b);q.push(b)}}return false}
 function supplied(i,a){return connected(i,a.hex)||neighbors(a.hex).some(j=>connected(i,j))||active(i)&&i===12}
-function occupy(){let h=s.h[selected],f=s.f[nation];if(h.rebel!=null||h.owner!==null||h.terrain==='Mar'||h.occupation!==null||!f.units.some(a=>a.hex===selected&&catalog[a.c][0].startsWith('CON')&&a.eo>=40))return alert('Requiere compañía operativa en región neutral');h.occupation=nation;h.occupiedTurn=s.turn;commit('Ocupación neutral')}
-function annex(){let h=s.h[selected];if(h.owner!==null||h.occupation!==nation||h.occupiedTurn>=s.turn||!neighbors(selected).some(j=>connected(nation,j))||!s.f[nation].units.some(a=>a.hex===selected&&catalog[a.c][0].startsWith('CON')))return alert('Ocupación, conexión y presencia requeridas');let n=s.h.filter(h=>h.owner===nation).length;if(!spend(80+20*Math.max(0,n-(s.layout==="distritos-1"?1:4)),120+30*Math.max(0,n-(s.layout==="distritos-1"?1:4)),[40,0,0]))return alert('Reservas insuficientes');s.f[nation].r[1]-=40;h.owner=nation;h.occupation=null;commit('Administración territorial incorporada')}
-function explore(){let h=s.h[selected],f=s.f[nation];if(h.explored.includes(nation)||!f.units.some(a=>a.hex===selected&&a.eo>=20&&/^(ESP-01|ESP-08|NAC-14|TER-01|AER-01)$/.test(catalog[a.c][0])))return alert('Explorador presente requerido');h.explored.push(nation);f.r[0]+=nation===13&&active(13)?40:20;if(h.terrain==='Ruinas')f.r[3]+=40;commit('Descubrimiento en '+h.name)}
+function targetSize(i){
+ const n=s.h.filter(h=>h.owner===i).length;
+ return Math.max(3,2+n-(i===13?1:0))
+}
+function eligible(a){return a.eo>=40&&/^(CON|ESP|NAC)/.test(catalog[a.c][0])}
+function expand(){
+ const awards=[];
+ for(const h of s.h){
+  if(h.owner!==null||h.rebel!=null||h.terrain==='Mar')continue;
+  const candidates=[];
+  s.f.forEach((f,i)=>{
+   if(f.inactive||h.occupation!=null&&h.occupation!==i)return;
+   const count=f.units.filter(a=>a.hex===h.id&&eligible(a)&&!s.orders.some(o=>o.nation===i&&o.ids.includes(a.id))).length;
+   if(!count)return;
+   const need=targetSize(i);
+   if(count<need)record(i,'#'+h.id+' · '+count+'/'+need+' unidades para conquistar');
+   else if(!neighbors(h.id).some(j=>connected(i,j)))record(i,'#'+h.id+' · falta frontera conectada a la capital');
+   else candidates.push(i)
+  });
+  if(candidates.length===1)awards.push([h,candidates[0]]);
+  else for(const i of candidates)record(i,'#'+h.id+' · disputa entre fuerzas suficientes, sigue neutral')
+ }
+ for(const [h,i] of awards){
+  h.owner=i;h.occupation=null;delete h.occupiedTurn;
+  record(i,'Conquistada #'+h.id+' · '+h.name)
+ }
+}
+function explore(){let h=s.h[selected],f=s.f[nation];if(h.explored.includes(nation)||!f.units.some(a=>a.hex===selected&&a.eo>=20&&/^(ESP-01|ESP-08|NAC-14|TER-01|AER-01)$/.test(catalog[a.c][0])))return alert('Explorador presente requerido');h.explored.push(nation);f.r[0]+=nation===13&&active(13)?40:nation===10?30:20;if(h.terrain==='Ruinas')f.r[3]+=40;commit('Descubrimiento en '+h.name)}
 function visible(i,id){return s.h[id].owner===i||s.f[i].units.some(a=>a.hex===id||adj(a.hex,id)||i===10&&active(i)&&neighbors(a.hex).some(j=>adj(j,id)))}
 const recruit61=recruit;recruit=function(i){let c=catalog[i],h=s.h[selected],f=s.f[nation];if(!c)return;if(!/^(NAV|AER)/.test(c[0]))return recruit61(i);if(h.owner!==nation||f.nt<c[2]||(c[0].startsWith('NAV')?!h.port:!h.base)||f.units.reduce((n,a)=>n+catalog[a.c][3],0)+c[3]>400+150*s.h.filter(h=>h.owner===nation).length)return alert('Puerto o base, NT y personal requeridos');let a={id:String(++s.seq),c:i,hex:selected,group:'Reserva',eo:100,gear:[],mods:[]};if(!spend(c[4],c[5],unitUp(a,nation)))return alert('Reservas insuficientes');f.units.push(a);commit('Reclutamiento '+c[1])};
 function facility(){let h=s.h[selected];if(h.owner!==nation||h.base||s.f[nation].nt<2||!spend(100,200))return alert('Requisitos de base aérea');h.base=true;commit('Base aérea construida')}
-const activate61=activate;activate=function(){if(implemented.includes(nation))return activate61();let f=s.f[nation],c=activeCosts[nation];if(s.turn<f.last+cooldown[nation]||f.r.some((r,j)=>r-c[j]<econ(nation).u[j]))return alert('Habilidad no disponible');if([2,7,14].includes(nation)&&!f.units.some(a=>a.eo<100))return alert('No hay unidades desgastadas');f.r=f.r.map((r,j)=>r-c[j]);f.last=s.turn;f.uses=0;if([2,7,14].includes(nation))f.units.forEach(a=>a.eo=Math.min(100,a.eo+([2,7].includes(nation)?10:20)));commit(ability[nation]+' (efecto provisional)')};
+const activate61=activate;activate=function(){if(implemented.includes(nation))return activate61();let f=s.f[nation],c=activeCosts[nation];if(s.turn<f.last+cooldown[nation]||f.r.some((r,j)=>r-c[j]<econ(nation).u[j]))return alert('Habilidad no disponible');if([2,7,14].includes(nation)&&!f.units.some(a=>a.eo<100))return alert('No hay unidades desgastadas');f.r=f.r.map((r,j)=>r-c[j]);f.last=s.turn;f.uses=0;if([2,7,14].includes(nation))f.units.forEach(a=>a.eo=Math.min(100,a.eo+([2,7].includes(nation)?10:20)));commit(ability[nation])};
 function accessTreaty(){let b=+$('other').value;if(b===nation)return;s.treaties.push({a:nation,b,status:'Propuesto',kind:'access'});commit('Acceso bilateral propuesto')}
 
 
@@ -148,7 +219,7 @@ function record(i,text){
 function missions(){
  const pool=[['construct','Ampliar o construir una industria',25],['research','Registrar una investigación',30],['recruit','Reclutar una unidad',35],['explore','Explorar un territorio nuevo',55]];
  s.f.forEach((f,i)=>{
- const [action,label,reward]=pool[(s.turn-1)%4];
+ if(f.inactive)return;const [action,label,reward]=pool[(s.turn-1)%4];
  f.mission={action,label,reward,turn:s.turn,done:false};
  if(s.turn%4===0||f.arrears){
  const h=s.h.find(h=>h.owner===i&&h.id!==f.capital)||s.h[f.capital];
@@ -186,18 +257,18 @@ function publishNews(migration=false){
   note('Boletín · '+title)
 }
 function settle(){
- for(const [i,f] of s.f.entries()){
-  for(const a of f.units)if(!supplied(i,a))a.eo=Math.max(0,a.eo-20)
+ for(const [i,f] of s.f.entries()){if(f.inactive)continue;
+  for(const a of f.units)if(!supplied(i,a))a.eo=Math.max(0,a.eo-(i===12?10:20))
  }
  for(const h of s.h)if(h.occupation!==null&&!s.f[h.occupation].units.some(a=>a.hex===h.id&&catalog[a.c].at(0).startsWith('CON')))h.occupation=null;
  const accounts=s.f.map((f,i)=>econ(i));
- for(const [i,f] of s.f.entries()){
+ for(const [i,f] of s.f.entries()){if(f.inactive)continue;
   const {p,u}=accounts[i],short=f.r.some((v,j)=>v+p[j]<u[j]);
   f.arrears=short?(f.arrears||0)+1:0;
   f.settlement={turn:s.turn,before:[...f.r],production:p,upkeep:u};
   f.r=f.r.map((v,j)=>Math.max(0,v+p[j]-u[j]));
   f.settlement.after=[...f.r];
-  for(const a of f.units)a.eo=Math.max(0,Math.min(100,a.eo+(short?-10:10)));
+  for(const a of f.units)a.eo=Math.max(0,Math.min(100,a.eo+(short?-10:i===14?15:10)));
   delete f.ready
  }
  s.treaties=s.treaties.filter(t=>t.kind!=='sale');
@@ -215,7 +286,7 @@ function closeTurn(){
  // A revolt or a treaty signed later can invalidate a previously legal assault.
  const attacks=s.orders.filter(o=>o.attack&&(s.h[o.path[0]].owner??s.h[o.path[0]].occupation)===o.enemy&&!friends(o.nation,o.enemy));
  s.orders=s.orders.filter(o=>!o.attack);
- resolveRoutes();battles(attacks);
+ resolveRoutes();battles(attacks);expand();
  settle();publishNews()
 }
 // Project old saves deterministically until their next successful write.
@@ -226,8 +297,9 @@ if(state&&legacy!=null){
  if(legacy>=7)settle();
  if(s.bulletin?.turn!==s.turn)publishNews(true)
 }
+if(action==='profiles'&&!state)return names.map((name,j)=>({name,passive:passive[j],ability:ability[j],effect:effects[j],price:activeCosts[j],delay:cooldown[j],special:catalog[33+j].slice(1,6)}));
 if(action==='fresh'){if(state||actor!==null)throw Error('Inicio reservado');publishNews();return s;}
-if(action==='view'){let v=structuredClone(s);if(actor===null)return v;v.market=(s.market||[]).filter(o=>canShop(actor,o.seller));v.f=v.f.map((f,i)=>i===actor?f:{name:f.name,capital:f.capital,units:[],r:[0,0,0,0],nt:1,research:[]});v.h=v.h.map(h=>({...h,build:h.owner===actor?h.build:[],explored:h.explored.filter(i=>i===actor)}));v.orders=v.orders.filter(o=>o.nation===actor);v.treaties=v.treaties.flatMap((t,i)=>t.a===actor||t.b===actor?[{...t,index:i}]:[]);v.log=[];v.battles=(s.battles||[]).filter(b=>b.participants.includes(actor));v.contacts=s.f.flatMap((f,i)=>i===actor?[]:f.units.filter(a=>visible(actor,a.hex)).map(a=>({hex:a.hex,nation:i})));return v;}
+if(action==='view'){let v=structuredClone(s);if(actor===null)return v;v.market=(s.market||[]).filter(o=>canShop(actor,o.seller));v.f=v.f.map((f,i)=>i===actor?f:{name:f.name,inactive:f.inactive,capital:f.capital,units:[],r:[0,0,0,0],nt:1,research:[]});v.h=v.h.map(h=>({...h,build:h.owner===actor?h.build:[],explored:h.explored.filter(i=>i===actor)}));v.orders=v.orders.filter(o=>o.nation===actor);v.treaties=v.treaties.flatMap((t,i)=>t.a===actor||t.b===actor?[{...t,index:i}]:[]);v.log=[];v.battles=(s.battles||[]).filter(b=>b.participants.includes(actor));v.contacts=s.f.flatMap((f,i)=>i===actor?[]:f.units.filter(a=>visible(actor,a.hex)).map(a=>({hex:a.hex,nation:i})));return v;}
 const integer=(v,min,max)=>{if(!Number.isInteger(v)||v<min||v>max)throw Error('Argumento inválido');return v};
 if(action==='review'){
  if(actor!==null)throw Error('Solo GM');
@@ -243,6 +315,7 @@ if(action==='closeTurn'){
 if(action==='advance')throw Error('Actualiza la página para usar turnos abiertos');
 if(actor===null)throw Error('Selecciona nación de jugador');
 selected=integer(args.hex??selected,0,s.h.length-1); fields.unit={value:String(args.unit??'')};fields.group={value:String(args.group??'').slice(0,40)};fields.other={value:String(integer(args.other??0,0,s.f.length-1))};fields.researchName={value:String(args.name??'').slice(0,80)};
+if(s.f[+fields.other.value].inactive&&args.other!=null)throw Error('Nación ausente');
 if(['access','treaty','market'].includes(action)&&s.treaties.some(t=>(t.kind||'treaty')===action&&[t.a,t.b].includes(nation)&&[t.a,t.b].includes(+fields.other.value)))throw Error('Acuerdo existente o pendiente');
 let before=JSON.stringify(s);switch(action){
 case 'market':{
@@ -308,7 +381,7 @@ case 'cancelOne':{
  if(!o)throw Error('Orden no encontrada');
  s.orders=s.orders.filter(x=>x!==o);commit('Orden retirada');break
 }
-case 'assault':assault(fields.unit.value,selected);break;case 'construct':construct(integer(args.k,0,3),integer(args.l,0,3),integer(args.j??-1,-1,5));break;case 'recruit':recruit(integer(args.i,0,47));break;case 'tech':tech();break;case 'activate':activate();break;case 'research':research();break;case 'install':install(integer(args.i,0,args.mod===true?11:19),args.mod===true);break;case 'group':group();break;case 'move':if(!orderMove(fields.unit.value,selected))throw Error('Ruta inválida');break;case 'occupy':occupy();break;case 'annex':annex();break;case 'explore':explore();break;case 'facility':facility();break;case 'treaty':treaty();break;case 'access':accessTreaty();break;case 'accept':accept(integer(args.i,0,s.treaties.length-1));break;case 'cancel':s.orders=s.orders.filter(o=>o.nation!==nation);break;default:throw Error('Acción no admitida');}if(JSON.stringify(s)===before)throw Error('Sin cambios');
+case 'assault':assault(fields.unit.value,selected);break;case 'construct':construct(integer(args.k,0,3),integer(args.l,0,3),integer(args.j??-1,-1,5));break;case 'recruit':recruit(integer(args.i,0,47));break;case 'tech':tech();break;case 'activate':activate();break;case 'research':research();break;case 'install':install(integer(args.i,0,args.mod===true?11:19),args.mod===true);break;case 'group':group();break;case 'move':if(!orderMove(fields.unit.value,selected))throw Error('Ruta inválida');break;case 'occupy':case 'annex':throw Error('La conquista es automática al cerrar. Actualiza la página.');case 'explore':explore();break;case 'facility':facility();break;case 'treaty':treaty();break;case 'access':accessTreaty();break;case 'accept':accept(integer(args.i,0,s.treaties.length-1));break;case 'cancel':s.orders=s.orders.filter(o=>o.nation!==nation);break;default:throw Error('Acción no admitida');}if(JSON.stringify(s)===before)throw Error('Sin cambios');
 if(action!=='ready')delete s.f[nation].ready;
 const m=s.f[nation].mission;
 if(m?.turn===s.turn&&!m.done&&action===m.action){m.done=true;s.f[nation].r[3]+=m.reward;record(nation,m.label+' · +'+m.reward+' CRE')}

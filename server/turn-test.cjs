@@ -19,8 +19,8 @@ for(const order of [['move','research','construct','recruit','treaty'],['treaty'
  assert.deepEqual(t.f[0].settlement.before,s.f[0].r)
  assert.throws(()=>e(t,null,'closeTurn',{turn:1}))
  assert.throws(()=>e(t,null,'advance',{}))
- const u=e(t,0,'occupy',{hex});assert.throws(()=>e(u,0,'annex',{hex}))
- assert.equal(e(close(u),0,'annex',{hex}).h[hex].owner,0)
+ assert.equal(t.h[hex].owner,0)
+ assert.throws(()=>e(t,0,'occupy',{hex}));assert.throws(()=>e(t,0,'annex',{hex}))
 }
 for(let phase=1;phase<=8;phase++){
  const legacy={...world,phase}

@@ -22,26 +22,41 @@ let b=JSON.parse(raw),uid=user.id;
 
 if(typeof b?.action!=='string'||b.action==='fresh') return send(400,{error:'Orden inválida'});
 
-if(b.action==='create'){let g=(await db('','POST',{owner:uid,title:String(b.title||'Trywin').slice(0,80),state:engine(null,null,'fresh',{size:b.size})}))[0];
+if(b.action==='create'){if(b.size!=null&&(!Number.isInteger(b.size)||b.size<11||b.size>15))return send(400,{error:'Plazas inválidas'});let g=(await db('','POST',{owner:uid,title:String(b.title||'Trywin').slice(0,80),state:{...engine(null,null,'fresh',{size:15}),waiting:true,slots:b.size??15}}))[0];
 return send(200,{id:g.id,invite:g.invite})}if(b.action==='join'){if(!uuid(b.invite))return send(400,{});
 let g=(await db('?invite=eq.'+b.invite))[0];
 if(!g)return send(404,{});
 if(g.owner===uid||Object.hasOwn(g.members,uid))return send(200,{id:g.id});
-if(Object.keys(g.members).length>=g.state.f.length)return send(409,{error:'Partida llena'});
+if(g.state.waiting===false)return send(409,{error:'La partida ya empezó'});
+if(Object.values(g.members).filter(x=>x>=0).length>=(g.state.slots||g.state.f.length))return send(409,{error:'Partida llena'});
 let members={...g.members,[uid]:-1};
 let rows=await db('?id=eq.'+g.id+'&revision=eq.'+g.revision,'PATCH',{members,revision:g.revision+1});
 return send(rows.length?200:409,rows.length?{id:g.id}:{error:'Reintenta'})}if(!uuid(b.id))return send(400,{});
 let g=(await db('?id=eq.'+b.id))[0];
 if(!g||g.owner!==uid&&!Object.hasOwn(g.members,uid))return send(403,{});
 let gm=g.owner===uid,actor=gm?null:g.members[uid];
-if(b.action==='view')return send(200,{revision:g.revision,gm,actor,size:g.state.f.length,title:g.title,invite:gm?g.invite:undefined,taken:Object.values(g.members),state:actor===-1?null:engine(g.state,actor,'view',{})});
+if(b.action==='view')return send(200,{revision:g.revision,gm,actor,waiting:g.state.waiting,slots:g.state.slots,size:g.state.f.length,title:g.title,invite:gm?g.invite:undefined,taken:Object.values(g.members),state:g.state.waiting||actor===-1?null:engine(g.state,actor,'view',{})});
 if(!uuid(b.request))return send(400,{error:'ID de operación requerido'});
 let receipt=uid+':'+b.request;
 if(Object.hasOwn(g.receipts,receipt))return send(200,{ok:true,duplicate:true});
 if(b.revision!==g.revision)return send(409,{error:'Estado cambiado, actualiza'});
 let patch={revision:g.revision+1,receipts:{...g.receipts,[receipt]:true}};
-if(b.action==='claim'){if(gm||actor!==-1||!Number.isInteger(b.nation)||b.nation<0||b.nation>=g.state.f.length||Object.values(g.members).includes(b.nation))return send(403,{error:'Nación no disponible'});
-patch.members={...g.members,[uid]:b.nation}}else{if(actor===-1)return send(403,{});
+if(b.action==='start'){
+ if(!gm||!g.state.waiting)return send(403,{error:'Inicio no disponible'});
+ const active=Object.values(g.members).filter(i=>i>=0);
+ if(!active.length)return send(400,{error:'Falta al menos una nación'});
+ const s=engine(null,null,'fresh',{size:15});
+ s.slots=g.state.slots;s.waiting=false;
+ s.f.forEach((f,i)=>{
+  if(active.includes(i))return;
+  const h=s.h[f.capital];Object.assign(h,{owner:null,base:false,build:[],name:'Distrito '+h.id});
+  f.inactive=true;f.units=[];f.r=[0,0,0,0];f.capital=null;delete f.mission
+ });
+ patch.state=s;
+}else if(b.action==='claim'){
+ if(g.state.waiting===false||Object.values(g.members).filter(x=>x>=0).length>=(g.state.slots||g.state.f.length))return send(409,{error:'Selección cerrada'});
+ if(gm||actor!==-1||!Number.isInteger(b.nation)||b.nation<0||b.nation>=g.state.f.length||Object.values(g.members).includes(b.nation))return send(403,{error:'Nación no disponible'});
+patch.members={...g.members,[uid]:b.nation}}else{if(g.state.waiting)return send(409,{error:'El GM todavía no ha iniciado la partida'});if(actor===-1)return send(403,{});
 patch.state=engine(g.state,actor,b.action,b.args||{})}let rows=await db('?id=eq.'+g.id+'&revision=eq.'+g.revision,'PATCH',patch);
 return send(rows.length?200:409,rows.length?{ok:true}:{error:'Conflicto de versión, actualiza'})
 }catch(e){return send(400,{error:e instanceof TypeError?'Solicitud inválida':String(e.message).slice(0,160)})}

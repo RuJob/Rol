@@ -26,7 +26,7 @@ with sync_playwright() as p:
     if not item.is_visible():item.locator('../summary').tap()
    t.get_by_role('button',name=s,exact=True).first.tap()
    check()
-  def summary(s):t.locator('summary').filter(has_text=s).first.tap()
+  def summary(s):t.locator('summary:visible').filter(has_text=s).first.tap()
   def role(i):t.get_by_label('Rol',exact=True).select_option(str(i))
   def close():tap('Cerrar panel')
   def step():tap('Cerrar turno')
@@ -51,12 +51,13 @@ with sync_playwright() as p:
   role(0);tap('Mercado');tap('Comprar lote');assert not value('demo.market.length')
   role(0)
   t.locator('.place .links button').filter(has_text=re.compile('Llanura|Costa|Bosque|áridas|Ruinas')).first.tap()
-  dest=value('hex');tap('Fuerzas');tap('Marchar');tap('Retirar esta orden');tap('Marchar');close();step()
+  dest=value('hex');tap('Fuerzas');tap('Marchar');tap('Retirar esta orden')
+  t.get_by_label('Cantidad para la marcha').select_option('3');tap('Marchar')
+  assert value('demo.orders[0].ids.length')==3
+  close();step()
   assert value('demo.f[0].units[0].hex')==dest
-  tap('Fuerzas');tap('Ocupar')
-  close();step();tap('Industria');tap(re.compile('^Anexionar'))
+
   assert value('demo.h[hex].owner')==0
-  close()
   while value('demo.turn<9'):
    if value('demo.turn===4'):
     tap('✉ Crisis');assert 'protestas' in t.locator('#actions').inner_text();close()
@@ -119,12 +120,17 @@ with sync_playwright() as p:
    tap('Crear como GM');summary('Invitación privada')
    code=value('v.invite');gm=t
   else:
-   t.locator('#invite').fill(code);tap('Unirse');tap('Helion')
+   t.on('dialog',lambda d:d.accept())
+   t.locator('#invite').fill('https://rujob.github.io/Rol/#invite='+code);tap('Unirse')
+   summary('Helion');assert t.locator('#actions .profiles details').count()==15;tap('Elegir Helion')
+   t.wait_for_function('v.actor===0');gm.evaluate('refresh()')
+   gm.on('dialog',lambda d:d.accept())
+   gm.get_by_role('button',name='Iniciar partida').tap()
+   gm.wait_for_function('v.state?.turn===1');t.evaluate('refresh()')
    tap('Salas');tap('Reanudar');tap('Reclutamiento');tap(re.compile('^Exploradores ·'))
    t.wait_for_function('v.state.f[0].units.length===5')
    close();tap('Marcar listo');t.wait_for_function('v.state.f[0].ready')
    gm.evaluate('refresh()');assert gm.evaluate('v.state.f[0].units.length===5 && v.state.f[0].ready')
-   gm.on('dialog',lambda d:d.accept())
    gm.get_by_role('button',name='Cerrar turno',exact=True).tap()
    gm.wait_for_function('v.state.turn===2')
    t.evaluate('refresh()');assert value('v.state.turn===2 && !v.state.f[0].ready')
