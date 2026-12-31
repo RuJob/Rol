@@ -35,9 +35,9 @@ function draw(){
  const tiles=s.h.map((x,j)=>{
  const stack=units.filter(a=>a.hex===j),n=stack.length,capital=s.f.findIndex(a=>a.capital===j),[X,Y]=center(j),land=x.terrain!=='Mar';
  const owner=x.occupation??x.owner,color=palette[owner],odd=Math.floor(j/cols)%2;
- const surf=land?'#ddce9d':'#70a8bf';
+ const surf=({Mar:'#20506b',Bosque:'#5c8166',Costa:'#c1b47a','Montaña':'#958575',Llanura:'#91a675'})[x.terrain];
  const marker=x.canal?'⇅':x.port?'⚓':x.terrain==='Montaña'?'▲':x.terrain==='Bosque'?'♠':'';
- if(color){
+ if(land)mini.push('<circle cx="'+X+'" cy="'+Y+'" r="24" fill="'+surf+'"/>');if(color){
  const nb=[j-cols+odd,j+1,j+cols+odd,j+cols+odd-1,j-1,j-cols+odd-1];
  nb.forEach((k,l)=>{if(Math.abs(j%cols-k%cols)<2&&(s.h[k]?.occupation??s.h[k]?.owner)===owner)return;
  const [a,b]=verts[l],[c,d]=verts[(l+1)%6];edges.push('<path d="M'+(X+a)+' '+(Y+b)+'l'+(c-a)+' '+(d-b)+'" stroke="'+color+'" stroke-width="1.7"/>')});
@@ -45,14 +45,14 @@ function draw(){
  }
  const txt=capital>=0?'★ '+names[capital]:x.canal?'Canal':marker;
  if(txt||n)labels.push('<g transform="translate('+X+' '+Y+')">'+(n?'<rect x="-13" y="-8" width="26" height="13" rx="2" fill="#102328" stroke="#ffe4a5"/><path d="M-10 -5h9v7h-9zM-10 -5l9 7m0 -7l-9 7" fill="none" stroke="#e6cf9d" stroke-width=".85"/><text x="6" y="1.5" fill="white" font-size="8">'+n+'</text>':'')+(txt?'<text class="label" y="'+(n?14:3)+'" font-size="'+(capital>=0?9:8)+'">'+txt+'</text>':'')+'</g>');
- return '<g onclick="focusHex('+j+')" transform="translate('+X+' '+Y+')"><title>'+esc(x.name)+' · '+x.terrain+' · '+(names[owner]||'Neutral')+'</title><polygon points="'+verts.join(' ')+'" fill="'+(color&&!layer?color:surf)+'" fill-opacity="'+(!modern?.9:color&&!layer?.45:layer?.02:.09)+'" stroke="#203d40" stroke-opacity="'+(layer?.15:.38)+'" stroke-width=".55"/>'+(zoom>2&&!n&&!txt?'<text y="3" font-size="7">'+j+'</text>':'')+'</g>'
+ return '<g onclick="focusHex('+j+')" transform="translate('+X+' '+Y+')"><title>'+esc(x.name)+' · '+x.terrain+' · '+(names[owner]||'Neutral')+'</title><polygon points="'+verts.join(' ')+'" fill="'+(color&&!layer?color:surf)+'" fill-opacity="'+1+'" stroke="#203d40" stroke-opacity="'+(layer?.15:.38)+'" stroke-width=".55"/>'+(zoom>2&&!n&&!txt?'<text y="3" font-size="7">'+j+'</text>':'')+'</g>'
  }).join('');
  let lines=s.orders.map(o=>{
  let u=s.f[o.nation].units.find(a=>o.ids.includes(a.id));if(!u)return '';
  const path=[u.hex,...o.path].map(j=>center(j).join(',')).join(' ');
  return '<polyline points="'+path+'" fill="none" stroke="#122b30" stroke-width="4"/><polyline points="'+path+'" fill="none" stroke="'+(o.attack?'#fb6340':'#ffdc77')+'" stroke-dasharray="5 2" stroke-width="2.6"/>'
  }).join('');
- const bg=modern?'<image href="./volna.webp" width="'+mw+'" height="'+mh+'" preserveAspectRatio="none"/>':'<rect width="'+mw+'" height="'+mh+'" fill="#97b9bf"/>';
+ const bg='<rect width="'+mw+'" height="'+mh+'" fill="#14364c"/>';
  const region=names[h.occupation??h.owner]||'Neutral';
  const controls='<button onclick="focusHex('+(f?.capital??s.f[0].capital)+')">★ Capital</button><button onclick="overview=true;draw()">Mundo</button><button aria-label="Acercar" onclick="scaleBy(1.3)">＋</button><button aria-label="Alejar" onclick="scaleBy(.77)">−</button><button onclick="layer=!layer;draw()">'+(layer?'Político':'Relieve')+'</button><button onclick="focusHex(hex)">Centrar</button>';
  const focus='<path d="M'+verts.map(([x,y])=>[cx+x,cy+y].join(' ')).join('L')+'Z" stroke="#172628" stroke-width="3" fill="none"/>';
