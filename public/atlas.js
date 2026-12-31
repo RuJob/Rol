@@ -37,12 +37,12 @@ function mapProvince(x,j,{s,center,palette,units,neighbors,mini,edges,labels}){
  const [X,Y]=center(j),sea=x.terrain==='Mar',owner=x.occupation??x.owner;
  const capital=s.f.findIndex(y=>y.capital===j),n=units.filter(a=>a.hex===j).length;
  const near=neighbors.includes(j)&&!overview,selected=j===hex;
- const fill=sea?(x.name.startsWith('Lago')?'#4688a2':'#286786'):owner!=null&&!layer?palette[owner]:layer?landTypes[x.terrain][1]:['#f4edd9','#eee8d4','#ede4ca','#f7f0dc'][j%4];
+ const fill=x.rebel!=null?'#b94248':sea?(x.name.startsWith('Lago')?'#4688a2':'#286786'):owner!=null&&!layer?palette[owner]:layer?landTypes[x.terrain][1]:['#f4edd9','#eee8d4','#ede4ca','#f7f0dc'][j%4];
  const ink=owner!=null&&!layer||sea?'#fff7db':'#25363c';
  const path=outlines[j];
  if(!sea)mini.push('<path d="'+path+'" fill="'+(palette[owner]||'#e3d8b5')+'" stroke="#485a59" stroke-width=".7"/>');
  if(near)edges.push('<path d="'+path+'" fill="#ffdf7726" stroke="#986f31" stroke-width="1.15"/>');
- const pin=capital>=0?'★ '+j:''+j;
+ const pin=x.rebel!=null?'! '+j:capital>=0?'★ '+j:''+j;
  const terrain=x.terrain==='Ruinas'?'Ruinas':x.terrain==='Árida'?'Árida':kind(x);
  let label='<text y="3" fill="'+ink+'" font-size="'+(capital>=0?9:8)+'">'+pin+'</text>';
  if((near||selected)&&!overview)label+='<text y="11" class="label" font-size="6">'+terrain+'</text>';
