@@ -1,0 +1,17 @@
+const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict');
+const fields={},ctx=vm.createContext({structuredClone,crypto,sessionStorage:{removeItem(){}},document:{getElementById:id=>fields[id]??={}},setInterval(){},fetch:async()=>Response.json({ready:true})});
+const run=s=>vm.runInContext(s,ctx);
+for(const file of ['sim','client'])run(fs.readFileSync('docs/'+file+'.js','utf8'));
+(async()=>{
+run("practice()");await new Promise(r=>setImmediate(r));
+assert.equal(fields.status.textContent,'Conectado');
+assert.equal(fields.map.innerHTML.match(/<polygon/g).length,210);
+for(let j=0;j<5;j++)run('panel='+j+';draw()');
+await run("command('recruit',{i:0,hex:30})");
+assert.match(fields.game.innerHTML,/5 unidades/);
+run('switchRole(-1)');await new Promise(r=>setImmediate(r));
+await run("command('advance')");
+assert.match(fields.game.innerHTML,/Investigación/);
+run('logout()');assert.equal(fields.map.innerHTML,'');
+console.log('PASS: client dashboard, 210 hexes, actions, roles and phase change');
+})();
