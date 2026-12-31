@@ -24,11 +24,11 @@ for(let size=11;size<=15;size++){
  assert.equal(r.de,2);assert.equal(r.e.u[2],36);
  for(let i=0;i<210;i++)assert.deepEqual([...r.neighbors(i)].sort(),[...adj[i]].sort());
  const start=s.f[0].capital,target=adj[start].find(j=>s.h[j].terrain!=='Mar');
- s.phase=6;
+ 
  s=engine(s,0,'move',{hex:target,unit:s.f[0].units[0].id});
- s=engine(s,null,'advance',{});
- if(s.orders.length){assert.equal(s.orders[0].paid,2);assert.equal(s.f[0].units[0].hex,start);for(let k=0;k<8;k++)s=engine(s,null,"advance",{})}assert.equal(s.f[0].units[0].hex,target);
- for(let j=0;j<16;j++)s=engine(s,null,'advance',{});
+ s=engine(s,null,'closeTurn',{turn:s.turn});
+ if(s.orders.length){assert.equal(s.orders[0].paid,2);assert.equal(s.f[0].units[0].hex,start);s=engine(s,null,'closeTurn',{turn:s.turn})}assert.equal(s.f[0].units[0].hex,target);
+ for(let j=0;j<2;j++)s=engine(s,null,'closeTurn',{turn:s.turn});
  assert.deepEqual(s.f.map(f=>f.capital),capitals)
  }
 }
@@ -37,16 +37,16 @@ console.log('PASS 200 starts, one land capital each, seven terrains, shared edge
 {
  let s=engine(null,null,'fresh',{size:15}),u=s.f[0].units[0],start=u.hex;
  const target=adj[start].find(j=>s.h[j].terrain!=='Mar'&&s.h[j].owner===null);
- s.h[target].terrain='Montaña';s.phase=6;
+ s.h[target].terrain='Montaña';
  s=engine(s,0,'move',{unit:u.id,hex:target});
- s=engine(s,null,'advance',{});
+ s=engine(s,null,'closeTurn',{turn:s.turn});
  assert.equal(s.orders[0].paid,2);
  assert.equal(s.f[0].units[0].hex,start);
- for(let j=0;j<7;j++)s=engine(s,null,'advance',{});
+ 
  const cancelled=engine(s,0,'cancel',{});
  assert.equal(cancelled.orders.length,0);
  assert.equal(cancelled.f[0].units[0].hex,start);
- s=engine(s,null,'advance',{});
+ s=engine(s,null,'closeTurn',{turn:s.turn});
  assert.equal(s.f[0].units[0].hex,target);
  assert.equal(s.orders.length,0);
  console.log('PASS mountain in two turns, partial progress and cancellation')

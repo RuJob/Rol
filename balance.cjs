@@ -15,8 +15,7 @@ for(let k=0;k<8;k++){
  if(i===0){calls++;old.forEach((v,j)=>spend[j]+=Math.max(0,v-f().r[j]+(j===3&&!m&&f().mission?.done?f().mission.reward:0)))}
  return true
  }
- while(s.phase!==8){
- if(s.phase===3){
+ {
  if(k===6&&t===7){peak=report().de;lost=owned().flatMap(h=>h.build).length;for(const h of owned())if(h.id!==start)h.build=[];s.h[start].build.splice(4);loss=Math.min(f().r[3],300)}
  if(k===7&&t%3===0)loss=Math.min(f().r[3],120)
  f().r[3]-=loss
@@ -44,12 +43,12 @@ for(let k=0;k<8;k++){
  if(k===0){annex();level()}
  if(lost&&rebuilt==='—'&&report().de>=peak)rebuilt=t-7
  }
- if(s.phase===4)act('research',{name:'P'+t})
- if(s.phase===5&&k===5){
+ act('research',{name:'P'+t})
+ if(k===5){
  if(t===1){act('access',{other:1});act('accept',{i:0},1)}
  if(act('offer',{other:1}))act('buy',{i:s.treaties.length-1},1)
  }
- if(s.phase===6){
+ {
  const r=report()
  for(const u of f().units.slice(0,4)){
  const pos=s.h[u.hex]
@@ -59,13 +58,11 @@ for(let k=0;k<8;k++){
  if(target!==undefined)act('move',{unit:u.id,hex:target})
  }
  }
- s=e(s,null,'advance',{})
- }
  const r=report(),b=owned().flatMap(h=>h.build),value=b.reduce((z,[i,l])=>z+r.industry[i][l][1],0)+f().units.reduce((z,u)=>z+r.catalog[u.c][5],0)
  assert(f().r.every(x=>x>=0&&Number.isFinite(x)))
  rows.push([labels[k],t,...f().r,...r.e.gross,...r.e.p.map((x,j)=>x-r.e.u[j]),...spend,r.de,f().nt,owned().length,b.length,f().units.length,value,calls,loss,...f().r.map((x,j)=>x-opening[j]+spend[j]+(j===3?loss:0)),...r.e.u].join(','))
  if(t===25)console.log(labels[k],levels.join('/'),r.de,owned().length,f().units.length,value,f().r.join('/'),rebuilt)
- s=e(s,null,'advance',{})
+ s=e(s,null,'closeTurn',{turn:s.turn})
  }
 }
 fs.writeFileSync(process.argv[3]||'docs/balance.csv',rows.join('\n')+'\n')

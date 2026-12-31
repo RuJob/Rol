@@ -22,9 +22,10 @@ with sync_playwright() as p:
   def summary(s):t.locator('summary').filter(has_text=s).first.tap()
   def role(i):t.get_by_label('Rol',exact=True).select_option(str(i))
   def close():tap('Cerrar panel')
-  def step():tap('Siguiente fase')
+  def step():tap('Cerrar turno')
   def value(x):return t.evaluate(x)
   tap('Probar una partida')
+  tap('☰ Menú');tap('Guía de turno');assert 'Tu primera marcha' in t.locator('#actions').inner_text();close()
   for x in ['Mundo','★ Capital','Acercar','Alejar','Relieve','Político','✉ Decisión']:tap(x)
   t.locator('#actions .card button').first.tap();check()
   assert value('demo.f[0].decision.turn')==1
@@ -35,37 +36,33 @@ with sync_playwright() as p:
   assert value("demo.f[0].units[0].group")=='Norte'
   summary('Equipo ·');tap(re.compile('^Kit de protección'))
   assert value('demo.f[0].units[0].gear.length')==1
-  tap('Desarrollo');summary('Habilidad');tap('Activar · fase 3')
-  close();step();tap('Desarrollo');t.locator('#project').fill('Viento Ámbar');tap('Investigar')
+  tap('Desarrollo');summary('Habilidad');tap('Activar')
+  close();tap('Desarrollo');t.locator('#project').fill('Viento Ámbar');tap('Investigar')
   role(-1);summary('Proyectos pendientes');tap('Aprobar')
   assert value('demo.f[0].research[0].status')=='Aprobado'
-  tap('Avanzar fase');role(0);tap('Diplomacia');tap('Acceso bilateral')
+  role(0);tap('Diplomacia');tap('Acceso bilateral')
   role(1);tap('Diplomacia');tap('Aceptar')
   role(0);tap('Diplomacia');tap(re.compile('^Ofrecer'))
   role(1);tap('Diplomacia');tap('Comprar')
-  role(0);step()
+  role(0)
   t.locator('.place .links button').filter(has_text=re.compile('Llanura|Costa|Bosque|áridas|Ruinas')).first.tap()
-  dest=value('hex');tap('Fuerzas');tap('Marchar');tap('Retirar esta orden');tap('Marchar');close();tap('Resolver')
+  dest=value('hex');tap('Fuerzas');tap('Marchar');tap('Retirar esta orden');tap('Marchar');close();step()
   assert value('demo.f[0].units[0].hex')==dest
-  step();step();step();step();step();step();step();tap('Fuerzas');tap('Ocupar')
-  close();tap('Resolver');step();step();step();step();tap('Industria');tap(re.compile('^Anexionar'))
+  tap('Fuerzas');tap('Ocupar')
+  close();step();tap('Industria');tap(re.compile('^Anexionar'))
   assert value('demo.h[hex].owner')==0
   close()
-  while value('demo.turn<8||demo.phase<4'):
-   if value('demo.turn===4 && demo.phase===2'):
+  while value('demo.turn<9'):
+   if value('demo.turn===4'):
     tap('✉ Crisis');assert 'protestas' in t.locator('#actions').inner_text();close()
-   if value('demo.phase===6'):tap('Resolver')
-   else:step()
+   step()
   assert value('demo.h[hex].rebel')==0
-  for j in range(7):
-   if value('demo.phase===6'):tap('Resolver')
-   else:step()
   tap('✉ Decisión');tap(re.compile('^Reintegrar'));assert value('demo.h[hex].owner')==0
   close();tap('Salir')
   tap('Ejercicio de combate')
   target=value('demo.drill')
   t.locator('#actions .links button').filter(has_text=re.compile('· '+str(target)+' ')).first.tap()
-  tap('Asaltar');close();tap('Resolver');assert value('demo.battles.length')==1
+  tap('Asaltar');close();step();assert value('demo.battles.length')==1
   print('PASS',w,'orders, industry, gear, research, GM, trade, annexation, rebellion, recovery, combat',flush=True)
   t.close()
   # Controlled late-game fixture for equipment that cannot be recruited at NT 1.
@@ -120,6 +117,12 @@ with sync_playwright() as p:
    t.locator('#invite').fill(code);tap('Unirse');tap('Helion')
    tap('Salas');tap('Reanudar');tap('Reclutar');tap(re.compile('^Exploradores ·'))
    t.wait_for_function('v.state.f[0].units.length===5')
-   gm.evaluate('refresh()');assert gm.evaluate('v.state.f[0].units.length===5')
+   close();tap('Marcar listo');t.wait_for_function('v.state.f[0].ready')
+   gm.evaluate('refresh()');assert gm.evaluate('v.state.f[0].units.length===5 && v.state.f[0].ready')
+   gm.on('dialog',lambda d:d.accept())
+   gm.get_by_role('button',name='Cerrar turno',exact=True).tap()
+   gm.wait_for_function('v.state.turn===2')
+   t.evaluate('refresh()');assert value('v.state.turn===2 && !v.state.f[0].ready')
+   tap('Desarrollo');summary('Liquidación del turno 1')
    print('PASS simulated register, login, invite, claim, resume and GM refresh')
  proc.terminate()

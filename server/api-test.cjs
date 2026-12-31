@@ -25,15 +25,15 @@ global.fetch=async (url,opts)=>{
  await call(other,'join',200,{invite});
  await call(other,'claim',403,{nation:0});
  await call(player,'fresh',400);
- await call(player,'advance',400);
+ await call(player,'closeTurn',400,{args:{turn:1}});
  await call(player,'tech',409,{revision:0});
  const request=randomUUID();
  await call(player,'recruit',200,{request,args:{i:0}});
  assert.ok((await call(player,'recruit',200,{request,args:{i:0}})).duplicate);
  const v=await call(player,'view',200);
  assert.equal(v.invite,undefined);assert.equal(v.state.f[0].units.length,5);assert.equal(v.state.f[1].units.length,0);
- await call(owner,'advance',200);
- assert.equal(row.state.phase,4);
+ await call(owner,'closeTurn',200,{args:{turn:1}});
+ assert.equal(row.state.turn,2);
  for(const size of [11,12,13,14,15]){
   const game=await call(owner,'create',200,{size});
   const layout=JSON.stringify(row.state.h);

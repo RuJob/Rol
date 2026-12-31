@@ -49,7 +49,7 @@ function mapProvince(x,j,{s,center,palette,units,neighbors,mini,edges,labels}){
  if(n)label+='<rect x="-10" y="-13" width="20" height="9" rx="2" fill="#13292c" stroke="#ffdf80" stroke-width=".6"/><text fill="#fff" y="-6" font-size="6">▣ '+n+'</text>';
  else if(layer&&!sea&&!overview)label+='<g transform="translate(0,-8) scale(.45)">'+decoration(x,j)+'</g>';
  if(capital>=0&&!overview&&!near)label+='<text class="label" y="'+(selected?19:12)+'" font-size="7">'+names[capital]+'</text>';
- if(demo?.drill===j&&s.phase===6)label+='<circle r="15" fill="none" stroke="#ec6148" stroke-dasharray="3 1"/>';
+ if(demo?.drill===j)label+='<circle r="15" fill="none" stroke="#ec6148" stroke-dasharray="3 1"/>';
  labels.push('<g transform="translate('+X+' '+Y+')">'+label+'</g>');
  return '<g data-region="'+j+'" onclick="focusHex('+j+')"><title>'+esc(x.name)+' · '+kind(x)+' · '+(names[owner]||'Neutral')+'</title><path d="'+path+'" fill="'+fill+'" stroke="'+(sea?'#49829a':'#334549')+'" stroke-width="'+(sea?.45:1)+'" stroke-linejoin="round"/></g>'
 }

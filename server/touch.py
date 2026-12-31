@@ -38,13 +38,13 @@ with sync_playwright() as p:
   assert value('hex')==dest
   assert 'Sin industrias' in t.locator('.inventory').inner_text()
   tap('★ Capital')
-  tap('Mover tropas');tap('Ir a órdenes')
-  assert value('demo.phase')==6
+  tap('Mover tropas')
+  assert value('demo.turn')==1
   t.locator('[data-region="'+str(dest)+'"] path').tap()
   assert value('hex')==dest
   tap('Marchar')
   assert value('demo.orders.length')==1
-  tap('Resolver órdenes')
+  tap('Cerrar turno')
   assert value('demo.f[0].units.every(u=>u.hex===hex)') and value('hex')==dest
   print('PASS map tap and march',w,flush=True)
   t.close()

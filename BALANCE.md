@@ -1,12 +1,12 @@
 # TRYWIN · Informe de la Alpha 0.8.0
 
-## Reglas activas
+## Reglas vigentes desde 0.9.0
 
 El Telégrafo se abre desde el mapa. Las misiones rotan cada turno entre construcción, investigación, reclutamiento y exploración. Se pagan 25, 30, 35 y 55 CRE respectivamente al completar la primera acción válida. La misión de investigación premia el registro. La aprobación del GM es independiente y no concede efectos automáticos.
 
-Cada cuarto turno y tras una liquidación deficitaria surge una crisis en la primera provincia no capital por identificador o en la capital si es la única. Una respuesta en fase 2 o 3 cuesta 20 SUM o 45 CRE y borra la tensión. El primer incumplimiento deja una protesta. El segundo en la misma región provoca una rebelión al abrir la fase 4. La capital solo sufre un paro de −15 de estado por unidad. En provincia, la guarnición propia vuelve a la capital y las industrias se conservan suspendidas. La administración original puede reintegrarla en fase 3 con una frontera conectada, 25 SUM y 60 CRE. En partidas antiguas los nuevos boletines comienzan en la próxima fase 2.
+Cada cuarto turno y tras una liquidación deficitaria surge una crisis en la primera provincia no capital por identificador o en la capital si es la única. Una respuesta antes del cierre cuesta 20 SUM o 45 CRE y borra la tensión. El primer incumplimiento deja una protesta. El segundo en la misma región provoca una rebelión al cerrar el turno. La capital solo sufre un paro de −15 de estado por unidad. En provincia, la guarnición propia vuelve a la capital y las industrias se conservan suspendidas. La administración original puede reintegrarla con una frontera conectada, 25 SUM y 60 CRE. 
 
-Los acuerdos de acceso permiten una oferta de venta por pareja y dirección en fase 5. La oferta caduca al salir de la fase. Se intercambian 20 MAT por 40 CRE al aceptar, ajustados por habilidades. Una oferta no bloquea fondos. El servidor vuelve a comprobar las reservas del comprador y las existencias del vendedor.
+Los acuerdos de acceso permiten una oferta de venta por pareja y dirección por turno. La oferta caduca al cerrar el turno. Se intercambian 20 MAT por 40 CRE al aceptar, ajustados por habilidades. Una oferta no bloquea fondos. El servidor vuelve a comprobar las reservas del comprador y las existencias del vendedor.
 
 ## Método
 

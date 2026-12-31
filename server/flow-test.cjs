@@ -22,6 +22,6 @@ function client(){
  await player("issueOrder('claim',{},0)");assert.equal(player('v.actor'),0);
  await player("issueOrder('recruit',{hex:v.state.f[0].capital,i:0})");await gm('refresh()');
  assert.equal(gm('v.state.f[0].units.length'),5);
- await gm("issueOrder('advance')");await player('refresh()');assert.equal(player('v.state.phase'),4);
+ await gm("issueOrder('closeTurn',{turn:v.state.turn})");await player('refresh()');assert.equal(player('v.state.turn'),2);
  console.log('PASS two simulated clients through edge handler');
 })()

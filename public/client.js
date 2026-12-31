@@ -5,9 +5,18 @@ const $=id=>document.getElementById(id),names=['Helion','Meridian','Varkhan','Ax
  $('actions').hidden=false;$('invite').value='';$('status').hidden=true;window.onresize=null;lobby()
 }
 function resumeGame(){id=localStorage.getItem(userKey)||'';if(id)refresh()}
-async function create(){await run(async()=>{let d=await api('create',{size:+$('size').value||15,title:$('title').value});v=null;id=d.id;localStorage.setItem(userKey,id);await refresh()})}async function join(){await run(async()=>{let d=await api('join',{invite:$('invite').value.trim()});v=null;id=d.id;localStorage.setItem(userKey,id);await refresh()})}async function refresh(){if(!demo&&(!token||!id)||busy)return;await run(async()=>{let next=await api('view');if(v&&v.revision>=next.revision&&v?.title===next.title)return;if(v?.state&&next.state&&v.revision!==next.revision&&next.actor!==null&&next.state.phase!==v.state.phase){panel=({3:0,4:3,5:4,6:2,7:2})[next.state.phase]??panel}if(!v?.state&&next.state){opened=next.gm;overview=false;hex=next.state.f[next.actor??0].capital;unitChoice='';panX=panY=0;}v=next;draw()})}async function issueOrder(action,args={},nation){if(busy)return;busy=true;try{await run(async()=>{await api(action,{args,nation,revision:v.revision,request:crypto.randomUUID()})})}finally{busy=false;let msg=$('status').textContent;await refresh();if(msg!=='Conectado'){$('status').hidden=false;$('status').textContent=msg}}}
+async function create(){await run(async()=>{let d=await api('create',{size:+$('size').value||15,title:$('title').value});v=null;id=d.id;localStorage.setItem(userKey,id);await refresh()})}async function join(){await run(async()=>{let d=await api('join',{invite:$('invite').value.trim()});v=null;id=d.id;localStorage.setItem(userKey,id);await refresh()})}async function refresh(){if(!demo&&(!token||!id)||busy)return;await run(async()=>{let next=await api('view');if(v&&v.revision>=next.revision&&v?.title===next.title)return;if(!v?.state&&next.state){opened=next.gm;overview=false;hex=next.state.f[next.actor??0].capital;unitChoice='';panX=panY=0;}const preserve=opened&&v?.state&&v.state.turn===next.state?.turn&&typeof window!=='undefined';
+ const draft=preserve?['project','group','other'].map(id=>{const el=$(id);return el&&{id,value:el.value,focused:document.activeElement===el}}).filter(Boolean):[];
+ const scroll=preserve?$('actions').scrollTop:0;
+ const expanded=preserve?[...$('actions').querySelectorAll('details[open] summary')].map(el=>el.textContent):[];
+ v=next;draw();
+ if(preserve){
+  for(const el of $('actions').querySelectorAll('details summary'))if(expanded.includes(el.textContent))el.parentElement.open=true;
+  for(const item of draft){const el=$(item.id);if(el){el.value=item.value;if(item.focused)el.focus({preventScroll:true})}}
+  $('actions').scrollTop=scroll
+ }
+})}async function issueOrder(action,args={},nation){if(busy)return;busy=true;try{await run(async()=>{await api(action,{args,nation,revision:v.revision,request:crypto.randomUUID()})})}finally{busy=false;let msg=$('status').textContent;await refresh();if(msg==='Conectado'&&action==='group'&&$('group'))$('group').value='';if(msg!=='Conectado'){$('status').hidden=false;$('status').textContent=msg}}}
 let demo=null,role=0,rev=0,panel=0;
-const phases=['','Liquidación','Noticias','Administración','Investigación','Diplomacia','Órdenes','Resolución','Cierre'];
 const resources=['MAT','SUM','ENE','CRE'],families=['Materiales','Suministros','Energía','Comercio'];
 function lobby(){
  $('auth').hidden=true;$('lobby').hidden=false;$('online').hidden=!!demo;
@@ -18,7 +27,7 @@ async function practice(drill=false){
  rev=0;demo=simulate(null,null,'fresh',{size:drill?15:+$('demoSize').value||15});
  if(drill){
  const a=demo.f[0].capital,b=simulate(demo,0,'report',{}).neighbors(a).find(j=>demo.h[j].owner===null&&demo.h[j].terrain!=='Mar');
- demo.drill=b;demo.phase=6;demo.f[1].units[0].hex=b;demo.h[b].occupation=1
+ demo.drill=b;demo.f[1].units[0].hex=b;demo.h[b].occupation=1
  }
  await switchRole(0);if(drill){panel=2;opened=true;focusHex(demo.f[0].capital)}
 }
@@ -45,22 +54,16 @@ function startMarch(){
  const unit=list.find(u=>u.hex===hex)||list.find(u=>u.id===unitChoice)||list[0];
  unitChoice=unit?.id||'';opened=true;panel=2;overview=false;draw()
 }
-async function demoOrders(){
- if(!demo||busy||role===null||demo.phase>=6)return;resultNote='';
- try{
- let next=demo;
- while(next.phase<6)next=simulate(next,null,'advance',{});
- demo=next;rev++;await refresh()
- }catch(e){$('status').hidden=false;$('status').textContent=e.message}
-}
-async function resolvePractice(){
- if(!demo||busy||demo.phase!==6)return;
- const unit=unitChoice;
- const order=demo.orders.find(o=>o.ids.includes(unit));
- await stepDemo();
- if(demo.phase!==7)return;
+async function finishTurn(){
+ if(busy||!v?.state||(!demo&&!v.gm))return;
+ const s=v.state,missing=v.gm?v.taken.filter(j=>j>=0&&!s.f[j].ready).length:0;
+ if(!confirm('¿Cerrar el turno '+s.turn+'? Se ejecutarán las órdenes y se liquidarán los recursos.'+(missing?' Sin marcar listo: '+missing+'.':'')+' Las decisiones sin responder caducan.'))return;
+ if(v.gm)return issueOrder('closeTurn',{turn:s.turn});
+ const unit=unitChoice,order=demo.orders.find(o=>o.ids.includes(unit));
+ resultNote='';
+ try{demo=simulate(demo,null,'closeTurn',{turn:s.turn});rev++;await refresh()}catch(e){$('status').hidden=false;$('status').textContent=e.message;return}
  const u=demo.f[role].units.find(x=>x.id===unit);
- if(u){
+ if(u&&order){
   hex=u.hex;
   const remaining=demo.orders.find(o=>o.ids.includes(unit));
   resultNote=!order?'Órdenes resueltas':order.attack?'Combate resuelto · consulta Partes de combate':remaining?'En marcha a #'+remaining.path.at(-1)+' · posición #'+hex+' · continúa en la próxima resolución':hex===order.path.at(-1)?'Llegada a #'+hex+' · '+order.ids.length+' uds. · La marcha no cambia el control.':'Ruta interrumpida en #'+hex
@@ -72,16 +75,6 @@ function flipMenu(){
  menu.hidden=!menu.hidden;btn.setAttribute('aria-expanded',String(!menu.hidden))
 }
 function scaleBy(m){overview=false;zoom=Math.min(4,Math.max(.6,zoom*m));draw()}
-function phaseAdvice(s,gm){
- const tips=['','Revisa los recursos recibidos.','Consulta el mapa antes de invertir.','Toca una región propia y elige Industria o Reclutar.','Abre Desarrollo y pon nombre a tu investigación.','En Diplomacia, elige otra nación para negociar.','En Fuerzas, elige una unidad y toca su destino en el mapa.','Abre Fuerzas para leer los partes de combate.','Comprueba tus gastos antes del próximo turno.'];
- if(gm)return 'Revisa las órdenes de las naciones antes de avanzar la fase.';
- if(demo&&s.phase===6&&demo.drill)return s.orders.length?'Pulsa Resolver para ver el resultado.':'Toca la región '+demo.drill+' señalada y pulsa Asaltar.';
- return tips[s.phase]
-}
-async function stepDemo(){
- if(!demo||busy)return;resultNote='';
- try{demo=simulate(demo,null,'advance',{});rev++;await refresh()}catch(e){$('status').hidden=false;$('status').textContent=e.message}
-}
 function decoration(x,j){
  const offsets=[[-8,1],[5,-4],[9,6],[-1,8]];
  const hills='<path fill="#766953" d="M-18 8L-7-9L-2-2L4-14L18 8Z"/><path fill="#dad6b4" d="M-18 8L-7-9L-10 3L4-14L-1 8Z"/><path fill="#fff7da" d="M-2-5L4-14L10-5L4-8L2-5L1-7Z"/>';
@@ -95,7 +88,7 @@ function draw(){
  $('game').innerHTML='<h2>'+esc(v.title)+'</h2>';
  if(!s){$('rail').innerHTML='';$('actions').hidden=false;$('map').innerHTML='';$('actions').innerHTML='<h2>Elige nación</h2>'+names.slice(0,v.size??15).map((n,j)=>'<button '+(v.taken.includes(j)?'disabled':'')+' onclick="issueOrder(\'claim\',{},'+j+')">'+n+'</button>').join('');return}
  let f=s.f[i],h=s.h[hex],r=simulate(s,i,'report',{}),{catalog,e,ability,gear,mods}=r;
- $('game').innerHTML+='<small>'+ (gm?'DIRECCIÓN GM':names[i])+'　/　T'+s.turn+'　/　'+s.phase+' · '+phases[s.phase]+'</small>';
+ $('game').innerHTML+='<small>'+ (gm?'DIRECCIÓN GM':names[i])+'　/　T'+s.turn+' · Abierto'+'</small>';
  if(f)$('game').innerHTML+='<div class="stats">'+resources.map((n,j)=>'<article><small>'+n+'</small><b>'+f.r[j]+'</b>+'+e.p[j]+' / −'+e.u[j]+'</article>').join('')+'</div><p>Desarrollo '+r.de.toFixed(2)+' · NT '+f.nt+' · '+f.units.length+' unidades · '+s.h.filter(x=>x.owner===i).length+(s.h.filter(x=>x.owner===i).length===1?' región':' regiones')+'</p>';
  const district=s.layout==="distritos-1",modern=s.h.length===304,cols=modern?16:15,rows=modern?19:14;
  const dx=43.30127,dy=37.5,mw=district?720:(cols+.5)*dx,mh=district?560:(rows-1)*dy+50;
@@ -107,7 +100,7 @@ function draw(){
  const neighbors=r.neighbors(hex);
  const chosen=f&&(f.units.find(x=>x.id===unitChoice)||f.units.find(x=>x.hex===hex)||f.units[0]);
  const team=chosen?r.members(i,chosen.id):[];
- const planned=chosen&&opened&&panel===2&&s.phase===6&&!team.some(u=>u.eo<20||s.orders.some(o=>o.ids.includes(u.id)))?r.route(i,r.domain(chosen),chosen.hex,hex):null;
+ const planned=chosen&&opened&&panel===2&&!team.some(u=>u.eo<20||s.orders.some(o=>o.ids.includes(u.id)))?r.route(i,r.domain(chosen),chosen.hex,hex):null;
  const tiles=s.h.map((x,j)=>{
  if(district)return mapProvince(x,j,{s,center,palette,units,neighbors,mini,edges,labels});
  const stack=units.filter(a=>a.hex===j),n=stack.length,capital=s.f.findIndex(a=>a.capital===j),[X,Y]=center(j),land=x.terrain!=='Mar';
@@ -137,13 +130,14 @@ function draw(){
  }
  const bg='<rect width="'+mw+'" height="'+mh+'" fill="#14364c"/>';
  const region=h.rebel!=null?'Rebelde':names[h.occupation??h.owner]||'Neutral';
- const bulletin=s.bulletin,live=bulletin?.turn===s.turn&&s.phase<=3,answered=f?.decision?.turn===s.turn;
+ const bulletin=s.bulletin,live=bulletin?.turn===s.turn,answered=f?.decision?.turn===s.turn;
  const deltaText=delta=>delta.map((x,j)=>x?(x>0?'+':'')+x+' '+resources[j]:'').filter(Boolean).join(' · ');
- const news=bulletin?'<section class="card"><small>EL TELÉGRAFO　 /　 T'+bulletin.turn+'</small><h2>'+esc(bulletin.title)+'</h2><p>'+esc(bulletin.story)+'</p>'+(gm?'<p>'+s.f.filter(x=>x.decision?.turn===bulletin.turn).length+' respuestas registradas</p>':answered?'<strong>'+esc(f.decision.label)+' · '+deltaText(f.decision.delta)+'</strong>':live?'<p>Elige una respuesta hasta el cierre de la fase 3. Se aplica de inmediato. Si pasas, conservas tus reservas.</p>'+bulletin.options.map(([name,delta],choice)=>button(name+' · '+deltaText(delta),'respond',{choice},delta.some((x,j)=>x<0&&f.r[j]+x<e.u[j]))).join(''):'Decisión cerrada')+'</section>':'';
+ const news=bulletin?'<section class="card"><small>EL TELÉGRAFO　 /　 T'+bulletin.turn+'</small><h2>'+esc(bulletin.title)+'</h2><p>'+esc(bulletin.story)+'</p>'+(gm?'<p>'+s.f.filter(x=>x.decision?.turn===bulletin.turn).length+' respuestas registradas</p>':answered?'<strong>'+esc(f.decision.label)+' · '+deltaText(f.decision.delta)+'</strong>':live?'<p>Elige una respuesta hasta el cierre del turno. Se aplica de inmediato. Si pasas, conservas tus reservas.</p>'+bulletin.options.map(([name,delta],choice)=>button(name+' · '+deltaText(delta),'respond',{choice},delta.some((x,j)=>x<0&&f.r[j]+x<e.u[j]))).join(''):'Decisión cerrada')+'</section>':'';
  const c=f?.crisis,m=f?.mission;
- const urgent=c?.turn===s.turn&&!c.done&&s.phase<=3;
- const civic=gm?'':(urgent?'<section class="card danger"><strong>'+esc(c.title)+' · #'+c.hex+'</strong><p>Antes de fase 4 · '+(s.h[c.hex].tension?(f.capital===c.hex?'Paro general, −15 de estado a todas las unidades':'Riesgo de rebelión y pérdida de la provincia'):'Riesgo de protestas. Una segunda crisis sin resolver provoca rebelión o paro.')+'</p>'+button('Negociar · 45 CRE','relief',{choice:0})+button('Repartir víveres · 20 SUM','relief',{choice:1})+'</section>':'')+(m?.turn===s.turn?'<section class="card"><small>MISIÓN · T'+s.turn+'</small><p>'+esc(m.label)+'</p><strong>'+(m.done?'Cumplida':'Hasta el cierre')+' · +'+m.reward+' CRE</strong></section>':'')+s.h.filter(x=>x.rebel===i).map(x=>'<section class="card danger">Rebelión · #'+x.id+'<p>Producción suspendida. Requiere frontera conectada.</p>'+button('Reintegrar · 25 SUM y 60 CRE','restore',{hex:x.id},s.phase!==3)+'</section>').join('')+'<details><summary>Diario nacional</summary>'+(f.journal||[]).map(x=>'<p>'+esc(x)+'</p>').join('')+'</details>';
- const advice='<div class="hint"><span>'+phaseAdvice(s,gm)+'</span>'+(demo&&!gm?'<button class="gold" onclick="stepDemo()">'+(s.phase===6?'Resolver':'Siguiente fase')+'</button>':'')+'</div>';
+ const urgent=c?.turn===s.turn&&!c.done;
+ const civic=gm?'':(urgent?'<section class="card danger"><strong>'+esc(c.title)+' · #'+c.hex+'</strong><p>Al cerrar el turno · '+(s.h[c.hex].tension?(f.capital===c.hex?'Paro general, −15 de estado a todas las unidades':'Riesgo de rebelión y pérdida de la provincia'):'Riesgo de protestas. Una segunda crisis sin resolver provoca rebelión o paro.')+'</p>'+button('Negociar · 45 CRE','relief',{choice:0})+button('Repartir víveres · 20 SUM','relief',{choice:1})+'</section>':'')+(m?.turn===s.turn?'<section class="card"><small>MISIÓN · T'+s.turn+'</small><p>'+esc(m.label)+'</p><strong>'+(m.done?'Cumplida':'Hasta el cierre')+' · +'+m.reward+' CRE</strong></section>':'')+s.h.filter(x=>x.rebel===i).map(x=>'<section class="card danger">Rebelión · #'+x.id+'<p>Producción suspendida. Requiere frontera conectada.</p>'+button('Reintegrar · 25 SUM y 60 CRE','restore',{hex:x.id},false)+'</section>').join('')+'<details><summary>Diario nacional</summary>'+(f.journal||[]).map(x=>'<p>'+esc(x)+'</p>').join('')+'</details>';
+ const endButton='<button class="gold" onclick="finishTurn()">Cerrar turno</button>';
+ const advice=gm?'':'<div class="hint"><span>'+(s.orders.length?s.orders.length+' órdenes pendientes':'Turno abierto · juega en cualquier orden')+'</span>'+(demo?endButton:button(f.ready?'Listo ✓':'Marcar listo','ready'))+'</div>';
  const controls='<button onclick="focusHex('+(f?.capital??s.f[0].capital)+')">★ Capital</button><button onclick="overview=true;draw()">Mundo</button><button aria-label="Acercar" onclick="scaleBy(1.3)">＋</button><button aria-label="Alejar" onclick="scaleBy(.77)">−</button><button onclick="layer=!layer;draw()">'+(layer?'Político':'Relieve')+'</button><button onclick="focusHex(hex)">Centrar</button>';
  const focus=district?'<path d="'+outlines[hex]+'" stroke="#172628" stroke-width="3" fill="none"/>':'<path d="M'+verts.map(([x,y])=>[cx+x,cy+y].join(' ')).join('L')+'Z" stroke="#172628" stroke-width="3" fill="none"/>';
  const localUnits=(gm?units:f.units).filter(u=>u.hex===hex);
@@ -180,31 +174,44 @@ function draw(){
  let out=$('actions');out.hidden=!opened;out.className=!gm&&panel===2?'forces':'';out.scrollTop=0;
  const tabs=gm?['Consola GM']:['Industria','Reclutar','Fuerzas','Desarrollo','Diplomacia'];
  const icons=gm?['M4 19h16M5 16V9l4 3 3-8 3 8 4-3v7Z']:['M3 20V9l6 4V9l6 4V4h4l2 16ZM7 17h2m3 0h2','M12 3v18M3 12h18M4 4h16v16H4Z','M4 4l8 5 8-5v6l-8 5-8-5ZM4 15l8 5 8-5','M9 3h6m-5 1v6L4 20h16l-6-10V4M8 15h8','M12 2a10 10 0 1 0 .01 0ZM2 12h20M12 2Q3 12 12 22Q21 12 12 2'];
- $('rail').innerHTML='<button id="menuKey" aria-expanded="false" aria-controls="drawer" onclick="flipMenu()">☰ Menú</button><div id="drawer" hidden><small>MANDO NACIONAL</small>'+tabs.map((n,j)=>'<button class="'+(opened&&(gm||j===panel)?'on':'')+'" onclick="togglePanel('+(gm?0:j)+')"><svg viewBox="0 0 24 24"><path d="'+icons[j]+'"/></svg>'+n+'</button>').join('')+'<button onclick="togglePanel(6)">Región #'+hex+'</button></div>';
+ $('rail').innerHTML='<button id="menuKey" aria-expanded="false" aria-controls="drawer" onclick="flipMenu()">☰ Menú</button><div id="drawer" hidden><small>MANDO NACIONAL</small>'+tabs.map((n,j)=>'<button class="'+(opened&&(gm||j===panel)?'on':'')+'" onclick="togglePanel('+(gm?0:j)+')"><svg viewBox="0 0 24 24"><path d="'+icons[j]+'"/></svg>'+n+'</button>').join('')+'<button onclick="togglePanel(6)">Región #'+hex+'</button><button onclick="togglePanel(7)">Guía de turno</button></div>';
  const close='<button class="close" aria-label="Cerrar panel" onclick="togglePanel()">×</button>';
+ if(panel===7){
+  const chapters=[
+   ['Tu primera marcha','Toca tu capital, pulsa Mover tropas y elige una provincia terrestre vecina. Revisa el coste en PM y pulsa Marchar. La línea amarilla confirma la orden. Puedes retirarla y cambiar el destino antes del cierre.'],
+   ['Ganar territorio','T1 · Marcha a una llanura neutral. T2 · Cuando llegues, pulsa Ocupar con una compañía y mantenla allí. T3 · Selecciona esa región y abre Industria → Anexionar. Necesitas frontera conectada y recursos. Una marcha larga puede retrasar este ejemplo.'],
+   ['Construir y producir','Cada región admite seis espacios. Construir descuenta materiales y créditos de inmediato. Al cerrar, la producción cubre el mantenimiento y el resto se suma a tus reservas. En Desarrollo puedes consultar la última liquidación.'],
+   ['Investigar y mejorar','Puedes registrar un proyecto y subir un nivel por turno si cumples los requisitos. Subir primero mejora la tirada de tu proyecto. El GM revisa la propuesta. La aprobación por sí sola no fabrica equipos.'],
+   ['Agrupaciones y combate','Las unidades del mismo grupo, territorio y medio marchan juntas al ritmo de la más lenta. Reserva permite actuar individualmente. Un asalto exige una frontera terrestre enemiga, estado mínimo del 40 % y ausencia de pacto.'],
+   ['Negociar','Propón acceso bilateral en Diplomacia. Cuando tu socio lo acepte, puedes ofrecer 20 MAT. El intercambio se ejecuta al aceptar la compra. Las ofertas caducan al cierre.'],
+   ['Crisis y misiones','Abre el sobre del mapa. Las misiones se pagan al completar su objetivo. Dos crisis desatendidas en una provincia pueden desencadenar una rebelión. La capital sufre un paro en su lugar.']
+  ];
+  out.innerHTML=close+'<h2>Guía de turno</h2><section class="card"><strong>Juega en cualquier orden</strong><p>Construye, recluta, negocia y da órdenes desde el primer momento.</p><p>'+(gm?'Revisa propuestas, avisos de listo y órdenes pendientes en la consola. Cerrar turno resuelve todas las naciones a la vez.':demo?'En práctica, tú decides cuándo pulsar Cerrar turno. Se resuelven las órdenes de todas las naciones. Salir o recargar borra la práctica.':'Marcar listo avisa al GM. Puedes seguir jugando. Una nueva acción retira el aviso. Solo el GM cierra el turno.')+'</p></section>'+chapters.map(([title,body],j)=>'<details '+(!j?'open':'')+'><summary>'+title+'</summary><p>'+body+'</p></details>').join('');
+  return
+ }
  if(panel===6){out.innerHTML=close+dossier;return}
  if(gm){
  const pending=s.f.flatMap((f,faction)=>f.research.map((x,project)=>x.status?'':'<p>'+names[faction]+' · '+esc(x.n)+' · Calidad '+x.q+'</p>'+button('Aprobar','review',{faction,project,approve:true})+button('Rechazar','review',{faction,project,approve:false}))).filter(Boolean);
- out.innerHTML=close+'<h2>Consola del GM</h2><details><summary>Proyectos pendientes · '+pending.length+'</summary>'+pending.join('')+'</details>'+news+(demo?'Cambia el rol para dar órdenes de jugador.':'<details><summary>Invitación privada</summary>'+esc(v.invite)+'</details>')+'<p>'+v.taken.filter(x=>x>=0).length+' naciones asignadas · '+s.orders.length+(s.orders.length===1?' orden':' órdenes')+'</p><button class="gold" onclick="if(confirm(\'¿Avanzar a '+phases[s.phase%8+1]+'?\'))issueOrder(\'advance\')">Avanzar fase</button>'+reports+'<details open><summary>Situación nacional</summary>'+s.f.map((a,j)=>'<p><button onclick="focusHex('+a.capital+')">'+names[j]+'</button> '+(v.taken.includes(j)?'Asignada':'Libre')+' · NT '+a.nt+' · '+a.units.length+' uds.<br>'+a.r.join(' / ')+'</p>').join('')+'</details><details><summary>Órdenes</summary>'+s.orders.map(o=>names[o.nation]+' · '+(o.attack?'Asalto':'Marcha')+' · '+o.path.join(' → ')).join('<br>')+'</details><details><summary>Bitácora</summary>'+s.log.slice(0,40).map(esc).join('<br>')+'</details>';return
+ out.innerHTML=close+'<h2>Consola del GM</h2><details><summary>Proyectos pendientes · '+pending.length+'</summary>'+pending.join('')+'</details>'+news+(demo?'Cambia el rol para dar órdenes de jugador.':'<details><summary>Invitación privada</summary>'+esc(v.invite)+'</details>')+'<p>'+v.taken.filter(x=>x>=0).length+' naciones asignadas · '+s.orders.length+(s.orders.length===1?' orden':' órdenes')+'</p><p>Listos · '+v.taken.filter(j=>j>=0&&s.f[j].ready).length+'</p>'+endButton+reports+'<details open><summary>Situación nacional</summary>'+s.f.map((a,j)=>'<p><button onclick="focusHex('+a.capital+')">'+names[j]+'</button> '+(v.taken.includes(j)?(a.ready?'Lista':'Jugando'):'Libre')+' · NT '+a.nt+' · '+a.units.length+' uds.<br>'+a.r.join(' / ')+'</p>').join('')+'</details><details><summary>Órdenes</summary>'+s.orders.map(o=>names[o.nation]+' · '+(o.attack?'Asalto':'Marcha')+' · '+o.path.join(' → ')).join('<br>')+'</details><details><summary>Bitácora</summary>'+s.log.slice(0,40).map(esc).join('<br>')+'</details>';return
  }
  if(panel===5){out.innerHTML=close+civic+news;return}
- let content='',admin=s.phase===3,own=h.owner===i;
+ let content='',own=h.owner===i;
  if(panel===0){
- content='<h2>Industria · #'+hex+'</h2><p>Fase 3 · '+(own?'Espacio '+h.build.reduce((n,b)=>n+r.space[b[1]],0)+'/6':'Selecciona un territorio propio')+'</p>';
+ content='<h2>Industria · #'+hex+'</h2><p>'+(own?'Espacio '+h.build.reduce((n,b)=>n+r.space[b[1]],0)+'/6':'Selecciona un territorio propio')+'</p>';
  function build(k,l,j=-1){let [m,c,en]=r.buildCost(k,l,j<0?-1:l-1);
  const blocked=h.build.reduce((n,b)=>n+r.space[b[1]],0)+r.space[l]-(j<0?0:r.space[l-1])>6?'Sin espacio':l>=f.nt?'Requiere NT '+(l+1):f.r[0]<m||f.r[3]<c+e.u[3]||f.r[2]<en+e.u[2]?'Faltan reservas':'';
- return button((j<0?'NT '+(l+1):'Ampliar a '+(l+1))+' · '+m+' MAT / '+c+' CRE'+(blocked?' · '+blocked:''),'construct',{hex,k,l,j},!admin||!own||!!blocked)}
+ return button((j<0?'NT '+(l+1):'Ampliar a '+(l+1))+' · '+m+' MAT / '+c+' CRE'+(blocked?' · '+blocked:''),'construct',{hex,k,l,j},!own||!!blocked)}
  h.build.forEach(([k,l],j)=>content+='<p>'+families[k]+' '+(l+1)+(l<3?build(k,l+1,j):'')+'</p>');
- content+=families.map((n,k)=>'<details><summary>'+n+'</summary>'+r.industry[k].map((_,l)=>build(k,l)).join('')+'</details>').join('')+button('Base aérea · 100 MAT / 200 CRE','facility',{hex},!admin||!own||h.base||f.nt<2)+button('Anexionar · '+(80+20*Math.max(0,s.h.filter(x=>x.owner===i).length-(district?1:4)))+' MAT / 40 SUM / '+(120+30*Math.max(0,s.h.filter(x=>x.owner===i).length-(district?1:4)))+' CRE','annex',{hex},!admin||h.occupation!==i||h.occupiedTurn>=s.turn)+(h.occupation===i?'<p>Requiere un turno de ocupación, compañía y conexión a la capital.</p>':'')
+ content+=families.map((n,k)=>'<details><summary>'+n+'</summary>'+r.industry[k].map((_,l)=>build(k,l)).join('')+'</details>').join('')+button('Base aérea · 100 MAT / 200 CRE','facility',{hex},!own||h.base||f.nt<2)+button('Anexionar · '+(80+20*Math.max(0,s.h.filter(x=>x.owner===i).length-(district?1:4)))+' MAT / 40 SUM / '+(120+30*Math.max(0,s.h.filter(x=>x.owner===i).length-(district?1:4)))+' CRE','annex',{hex},h.occupation!==i||h.occupiedTurn>=s.turn)+(h.occupation===i?'<p>Requiere un turno de ocupación, compañía y conexión a la capital.</p>':'')
  }
  if(panel===1){
  const used=f.units.reduce((n,u)=>n+catalog[u.c][3],0),limit=400+150*s.h.filter(x=>x.owner===i).length;
  function hire(c,j){
  const price=Math.ceil(c[5]*(i===7&&/^(CON|ESP)/.test(c[0])?1.2:1)),costs=r.unitUp({c:j,mods:[],gear:[]},i);
  const reason=!own?'Región ajena':c[2]>f.nt?'Nivel insuficiente':used+c[3]>limit?'Falta personal':c[0].startsWith('NAV')&&!h.port?'Sin puerto':c[0].startsWith('AER')&&!h.base?'Sin base aérea':f.r[0]<c[4]||costs.some((n,k)=>f.r[k+1]<e.u[k+1]+n+(k===2?price:0))?'Faltan reservas':'';
- return button(c[1]+' · '+c[4]+' MAT / '+price+' CRE · '+c[3]+' pers. · '+c[9]+' PM base · Gasto SUM/ENE/CRE '+costs.join('/')+(reason?' · '+reason:''),'recruit',{i:j,hex},!admin||!!reason)
+ return button(c[1]+' · '+c[4]+' MAT / '+price+' CRE · '+c[3]+' pers. · '+c[9]+' PM base · Gasto SUM/ENE/CRE '+costs.join('/')+(reason?' · '+reason:''),'recruit',{i:j,hex},!!reason)
  }
- content='<h2>Reclutar · #'+hex+'</h2>Fase 3 · Personal '+used+' / '+limit+''+[1,2,3,4,5].map(nt=>'<details '+(nt===1?'open':'')+'><summary>Nivel '+nt+'</summary>'+catalog.map((c,j)=>c[2]===nt&&(!c[0].startsWith('NAC')||j===33+i)?hire(c,j):'').join('')+'</details>').join('');
+ content='<h2>Reclutar · #'+hex+'</h2>Personal '+used+' / '+limit+''+[1,2,3,4,5].map(nt=>'<details '+(nt===1?'open':'')+'><summary>Nivel '+nt+'</summary>'+catalog.map((c,j)=>c[2]===nt&&(!c[0].startsWith('NAC')||j===33+i)?hire(c,j):'').join('')+'</details>').join('');
  }
  if(panel===2){
  let a=chosen;
@@ -214,27 +221,28 @@ function draw(){
  const total=path?.reduce((sum,j)=>sum+r.cost(s.h[j],d),0);
  const problem=group.some(u=>s.orders.some(o=>o.ids.includes(u.id)))?'Orden pendiente':group.some(u=>u.eo<20)?'Estado insuficiente':a.hex===hex?'Toca el destino en el mapa':!path?(d==='land'&&h.terrain==='Mar'?'Las tropas terrestres no cruzan agua':h.rebel!=null?'Provincia rebelde · sin paso':'Sin ruta de marcha · revisa fronteras y permisos'):d==='air'&&(!h.base||h.owner!==i||total>pm)?'Elige una base propia al alcance':'';
  const pendingOrder=s.orders.find(o=>o.ids.includes(a.id));
- const phaseControl=s.phase===6?(demo&&s.orders.length?'<button class="gold resolveNow" onclick="resolvePractice()">Resolver órdenes</button>':''):demo&&s.phase<6?'<div class="shortcut"><button class="gold" onclick="demoOrders()">Ir a órdenes</button><span>Práctica · termina las fases '+s.phase+' a 5 sin más acciones. Las decisiones pendientes caducan.</span></div>':'<p class="notice">Marchas en fase 6. '+(demo?'Cierra este panel y avanza hasta el próximo turno.':'El GM controla el cambio de fase.')+'</p>';
+ const orderHint=s.orders.length&&demo?'<div class="shortcut">'+endButton+'<span>La marcha se ejecutará al cerrar. Puedes seguir dando órdenes.</span></div>':'';
  const preview='<div class="route">#'+a.hex+' → #'+hex+' · '+kind(h)+(h.build.length?' · '+h.build.length+' industrias':'')+'<br>'+(pendingOrder?'Registrada · '+pendingOrder.path.join(' → '):problem||total+' PM · '+Math.ceil(total/pm)+(total<=pm?' turno':' turnos')+' · '+[a.hex,...path].join(' → '))+'</div>';
- content='<h2>Estado mayor</h2>'+phaseControl+'<select id="unit" aria-label="Unidad" onchange="unitChoice=this.value;draw()">'+f.units.map(u=>'<option '+(u===a?'selected':'')+' value="'+esc(u.id)+'">'+esc(catalog[u.c][1])+' · #'+u.hex+' · '+esc(u.id)+'</option>').join('')+'</select><button onclick="focusHex('+a.hex+')">◎ Localizar</button><strong>'+esc(a.group)+' · '+group.length+' uds.</strong><p>Estado '+a.eo+'% · '+Math.min(...group.map(u=>r.mp(u,i)))+' PM · '+(r.supplied(i,a)?'Abastecida':'Aislada')+'</p><p>'+[...a.gear.map(j=>gear[j][0]),...a.mods.map(j=>mods[j][0])].map(esc).join(' · ')+'</p>'+preview+button('Marchar','move',{unit:a.id,hex},s.phase!==6||!!problem)+button('Asaltar','assault',{unit:a.id,hex},s.phase!==6||d!=='land'||!neighbors.includes(a.hex)||h.terrain==='Mar'||(h.owner??h.occupation)==null||(h.owner??h.occupation)===i||group.some(u=>u.eo<40||s.orders.some(o=>o.ids.includes(u.id)))||s.treaties.some(t=>t.status==='Aceptado'&&[t.a,t.b].includes(h.owner??h.occupation)))+button('Explorar','explore',{hex},s.phase!==6||h.explored.includes(i)||!f.units.some(u=>u.hex===hex&&u.eo>=20&&/^(ESP-01|ESP-08|NAC-14|TER-01|AER-01)$/.test(catalog[u.c][0])))+button('Ocupar','occupy',{hex},s.phase!==6||h.rebel!=null||h.owner!==null||h.occupation!==null||h.terrain==='Mar'||!f.units.some(u=>u.hex===hex&&u.eo>=40&&catalog[u.c][0].startsWith('CON')))+'<details><summary>Cómo mover y ocupar</summary><p>Marchar registra la ruta. Resolver ejecuta los movimientos. Para anexionar, ocupa con una compañía y abre Industria en el próximo turno.</p><p>Explorar requiere un explorador presente. Ocupar requiere una compañía en tierra neutral.</p><p>Ruta verde · borrador. Amarilla · registrada.</p><p>Fase 6 · Elige una unidad, después toca la región de destino. El asalto exige frontera terrestre rival sin pacto.</p></details>'+s.orders.map(o=>'<p>'+(o.attack?'Asalto':'Marcha')+' · '+o.ids.length+' uds. '+(o.paid?' · '+o.paid+' PM invertidos ':'')+' → '+o.path.join(' → ')+(s.phase===6?button('Retirar esta orden','cancelOne',{unit:o.ids[0]}):'')+'</p>').join('')+'<details><summary>Organización · fase 3</summary><input id="group" placeholder="Agrupación"><button '+(!admin?'disabled':'')+' onclick="issueOrder(\'group\',{unit:unitChoice,group:$(\'group\').value})">Agrupar</button></details>'+[gear,mods].map((list,m)=>'<details><summary>'+(m?'Módulos':'Equipo')+' · precio base</summary>'+(m?'Espacios del vehículo · '+(r.slots[catalog[a.c][0]]||0):'Infantería y especialistas · máximo 2 familias')+list.map((x,j)=>button(x[0]+' · NT '+x[1]+' · '+x[3]+' MAT / '+x[4]+' CRE','install',{unit:a.id,hex,i:j,mod:!!m},!admin||!own||hex!==a.hex||x[1]>f.nt||(m?!r.slots[catalog[a.c][0]]||a.mods.includes(j):! /^(CON|ESP)/.test(catalog[a.c][0])||a.gear.length>=2||a.gear.some(k=>gear[k][2]===x[2])))).join('')+'</details>').join('')
- }else content='<h2>Estado mayor</h2><p>Sin unidades disponibles. Selecciona una región propia y abre Reclutar en fase 3.</p>';
+ content='<h2>Estado mayor</h2>'+orderHint+'<select id="unit" aria-label="Unidad" onchange="unitChoice=this.value;draw()">'+f.units.map(u=>'<option '+(u===a?'selected':'')+' value="'+esc(u.id)+'">'+esc(catalog[u.c][1])+' · #'+u.hex+' · '+esc(u.id)+'</option>').join('')+'</select><button onclick="focusHex('+a.hex+')">◎ Localizar</button><strong>'+esc(a.group)+' · '+group.length+' uds.</strong><p>Estado '+a.eo+'% · '+Math.min(...group.map(u=>r.mp(u,i)))+' PM · '+(r.supplied(i,a)?'Abastecida':'Aislada')+'</p><p>'+[...a.gear.map(j=>gear[j][0]),...a.mods.map(j=>mods[j][0])].map(esc).join(' · ')+'</p>'+preview+button('Marchar','move',{unit:a.id,hex},!!problem)+button('Asaltar','assault',{unit:a.id,hex},d!=='land'||!neighbors.includes(a.hex)||h.terrain==='Mar'||(h.owner??h.occupation)==null||(h.owner??h.occupation)===i||group.some(u=>u.eo<40||s.orders.some(o=>o.ids.includes(u.id)))||s.treaties.some(t=>t.status==='Aceptado'&&[t.a,t.b].includes(h.owner??h.occupation)))+button('Explorar','explore',{hex},h.explored.includes(i)||!f.units.some(u=>u.hex===hex&&u.eo>=20&&/^(ESP-01|ESP-08|NAC-14|TER-01|AER-01)$/.test(catalog[u.c][0])))+button('Ocupar','occupy',{hex},h.rebel!=null||h.owner!==null||h.occupation!==null||h.terrain==='Mar'||!f.units.some(u=>u.hex===hex&&u.eo>=40&&catalog[u.c][0].startsWith('CON')))+'<details><summary>Cómo mover y ocupar</summary><p>Marchar registra la ruta. El cierre ejecuta los movimientos. Para anexionar, ocupa con una compañía y abre Industria en el próximo turno.</p><p>Explorar requiere un explorador presente. Ocupar requiere una compañía en tierra neutral.</p><p>Ruta verde · borrador. Amarilla · registrada.</p><p>Elige una unidad, después toca la región de destino. El asalto exige frontera terrestre rival sin pacto.</p></details>'+s.orders.map(o=>'<p>'+(o.attack?'Asalto':'Marcha')+' · '+o.ids.length+' uds. '+(o.paid?' · '+o.paid+' PM invertidos ':'')+' → '+o.path.join(' → ')+(button('Retirar esta orden','cancelOne',{unit:o.ids[0]}))+'</p>').join('')+'<details><summary>Organización</summary><input id="group" placeholder="Agrupación"><button onclick="issueOrder(\'group\',{unit:unitChoice,group:$(\'group\').value})">Agrupar</button></details>'+[gear,mods].map((list,m)=>'<details><summary>'+(m?'Módulos':'Equipo')+' · precio base</summary>'+(m?'Espacios del vehículo · '+(r.slots[catalog[a.c][0]]||0):'Infantería y especialistas · máximo 2 familias')+list.map((x,j)=>button(x[0]+' · NT '+x[1]+' · '+x[3]+' MAT / '+x[4]+' CRE','install',{unit:a.id,hex,i:j,mod:!!m},!own||hex!==a.hex||x[1]>f.nt||(m?!r.slots[catalog[a.c][0]]||a.mods.includes(j):! /^(CON|ESP)/.test(catalog[a.c][0])||a.gear.length>=2||a.gear.some(k=>gear[k][2]===x[2])))).join('')+'</details>').join('')
+ }else content='<h2>Estado mayor</h2><p>Sin unidades disponibles. Selecciona una región propia y abre Reclutar.</p>';
  }
  if(panel===3){
  const n=f.nt,need=[0,4,7,11,16][n],price=Math.ceil([0,600,1000,1600,2400][n]*(i===3?.85:1)),free=f.r[3]-e.u[3];
- const reasons=[!admin&&'Disponible en fase 3',f.techTurn===s.turn&&'Ya avanzaste este turno',r.de<need&&'Faltan '+(need-r.de).toFixed(2)+' de desarrollo',free<price&&'Faltan '+(price-free)+' CRE libres'].filter(Boolean);
+ const reasons=[f.techTurn===s.turn&&'Ya avanzaste este turno',r.de<need&&'Faltan '+(need-r.de).toFixed(2)+' de desarrollo',free<price&&'Faltan '+(price-free)+' CRE libres'].filter(Boolean);
  const tech='<section class="card"><strong>Nivel tecnológico '+n+(n<5?' → '+(n+1):' · máximo')+'</strong>'+(n===5?'':'<p>Desarrollo '+r.de.toFixed(2)+' / '+need+'</p><progress value="'+r.de+'" max="'+need+'"></progress><p>'+free+' CRE libres · '+e.u[3]+' en reserva</p>'+button('Subir a NT '+(n+1)+' · '+price+' CRE','tech',{},!!reasons.length)+'<p>'+reasons.join(' · ')+(r.de<need?'. Cada industria ligera aporta 0,25. Con una sola región puedes alcanzar 2,50. Expande tu frontera y anexiona para construir más.':'')+'</p>')+'</section>';
- const ready=s.phase===4&&f.researchTurn!==s.turn;
- const lab='<section class="card"><strong>Investigación · fase 4</strong><p>'+(f.researchTurn===s.turn?'Proyecto registrado este turno.':'Un proyecto gratuito por turno · calidad 1d10 + '+3*(n-1))+'</p>'+(ready?'<input id="project" maxlength="80" aria-label="Proyecto" placeholder="Nombre del proyecto"><button onclick="if(document.getElementById(&quot;project&quot;).value.trim())issueOrder(&quot;research&quot;,{name:document.getElementById(&quot;project&quot;).value})">Investigar</button>':'')+f.research.slice().reverse().map(x=>'<p>'+esc(x.n)+' · '+esc(x.status||'Pendiente GM')+' · Calidad '+x.q+' (dado '+x.roll+')</p>').join('')+'</section>';
- const when=[3,5,6,4,6,3,3,6,3,3,6,5,6,6,3][i],wait=Math.max(0,f.last+r.cooldown[i]-s.turn);
- content='<h2>Desarrollo</h2>'+(s.phase===4?lab+tech:tech+lab)+'<details '+(when===s.phase&&when!==3?'open':'')+'><summary>Habilidad · '+ability[i]+'</summary>'+esc(r.passive[i])+'<p>'+r.activeCosts[i].map((x,j)=>x+' '+resources[j]).join(' · ')+' · Recarga '+r.cooldown[i]+' turnos</p>'+button(wait?'Faltan '+wait+' turnos':'Activar · fase '+when,'activate',{},!!wait||when!==s.phase)+'</details><details><summary>Balance nacional</summary>'+(e.cap?'<p>Almacén por recurso físico · '+e.cap+'. El excedente de producción se descarta. Se mantienen reservas existentes.</p>':'')+resources.map((x,j)=>'<p>'+x+' · '+f.r[j]+' (+'+e.p[j]+' de '+e.gross[j]+') {−'+e.u[j]+'}</p>').join('')+'</details>'
+ const ready=f.researchTurn!==s.turn;
+ const lab='<section class="card"><strong>Investigación</strong><p>'+(f.researchTurn===s.turn?'Proyecto registrado este turno.':'Un proyecto gratuito por turno · calidad 1d10 + '+3*(n-1))+'</p>'+(ready?'<input id="project" maxlength="80" aria-label="Proyecto" placeholder="Nombre del proyecto"><button onclick="if(document.getElementById(&quot;project&quot;).value.trim())issueOrder(&quot;research&quot;,{name:document.getElementById(&quot;project&quot;).value})">Investigar</button>':'')+f.research.slice().reverse().map(x=>'<p>'+esc(x.n)+' · '+esc(x.status||'Pendiente GM')+' · Calidad '+x.q+' (dado '+x.roll+')</p>').join('')+'</section>';
+ const wait=Math.max(0,f.last+r.cooldown[i]-s.turn);
+ content='<h2>Desarrollo</h2>'+(tech+lab)+'<details><summary>Habilidad · '+ability[i]+'</summary>'+esc(r.passive[i])+'<p>'+r.activeCosts[i].map((x,j)=>x+' '+resources[j]).join(' · ')+' · Recarga '+r.cooldown[i]+' turnos</p>'+button(wait?'Faltan '+wait+' turnos':'Activar','activate',{},!!wait)+'</details><details><summary>Balance nacional</summary>'+(e.cap?'<p>Almacén por recurso físico · '+e.cap+'. El excedente de producción se descarta. Se mantienen reservas existentes.</p>':'')+resources.map((x,j)=>'<p>'+x+' · '+f.r[j]+' (+'+e.p[j]+' de '+e.gross[j]+') {−'+e.u[j]+'}</p>').join('')+'</details>'
  }
  if(panel===4){
- const offer=(label,key)=>'<button '+(s.phase!==5?'disabled':'')+' onclick="issueOrder(&quot;'+key+'&quot;,{other:+document.getElementById(&quot;other&quot;).value})">'+label+'</button>';
- content='<h2>Diplomacia</h2><select aria-label="Socio" id="other">'+names.slice(0,s.f.length).map((n,j)=>j===i?'':'<option value="'+j+'">'+n+'</option>').join('')+'</select>'+offer('No agresión','treaty')+offer('Acceso bilateral','access')+'<p>Comercio · requiere acceso aceptado y confirmación del comprador en fase 5.</p>'+offer('Ofrecer 20 MAT por '+(i===1&&f.last===s.turn?50:i===11&&f.last===s.turn?45:40)+' CRE','offer')+s.treaties.map(t=>'<section class="card">'+names[t.a]+' → '+names[t.b]+'<p>'+(t.kind==='sale'?'20 MAT por '+t.price+' CRE':t.kind==='access'?'Acceso bilateral':'No agresión')+' · '+esc(t.status)+'</p>'+(t.b===i&&t.status==='Propuesto'?button(t.kind==='sale'?'Comprar':'Aceptar',t.kind==='sale'?'buy':'accept',{i:t.index},s.phase!==5):'')+'</section>').join('')
+ const offer=(label,key)=>'<button onclick="issueOrder(&quot;'+key+'&quot;,{other:+document.getElementById(&quot;other&quot;).value})">'+label+'</button>';
+ content='<h2>Diplomacia</h2><select aria-label="Socio" id="other">'+names.slice(0,s.f.length).map((n,j)=>j===i?'':'<option value="'+j+'">'+n+'</option>').join('')+'</select>'+offer('No agresión','treaty')+offer('Acceso bilateral','access')+'<p>Comercio · requiere acceso aceptado y confirmación del comprador.</p>'+offer('Ofrecer 20 MAT por '+(i===1&&f.last===s.turn?50:i===11&&f.last===s.turn?45:40)+' CRE','offer')+s.treaties.map(t=>'<section class="card">'+names[t.a]+' → '+names[t.b]+'<p>'+(t.kind==='sale'?'20 MAT por '+t.price+' CRE':t.kind==='access'?'Acceso bilateral':'No agresión')+' · '+esc(t.status)+'</p>'+(t.b===i&&t.status==='Propuesto'?button(t.kind==='sale'?'Comprar':'Aceptar',t.kind==='sale'?'buy':'accept',{i:t.index}):'')+'</section>').join('')
  }
- const needed=[3,3,6,4,5][panel];
- const guide=needed!==s.phase?'<p class="notice">Ahora · '+phases[s.phase]+'. '+(panel===2?'Desplazamientos en fase 6. Organización y equipo en fase 3.':panel===3?'Mejora en fase 3 e investiga en fase 4.':'Disponible en fase '+needed+' · '+phases[needed]+'.')+'</p>':'';
- out.innerHTML=close+(panel===3||panel===2?"":guide)+content+reports+(panel===2?provincePanel(s,h,neighbors,center):'')
+ const receipt=f.settlement;
+ if(panel===3&&receipt)content+='<details><summary>Liquidación del turno '+receipt.turn+'</summary>'+resources.map((x,k)=>'<p>'+x+' · '+receipt.before[k]+' + '+receipt.production[k]+' − '+receipt.upkeep[k]+' → '+receipt.after[k]+'</p>').join('')+'</details>';
+ out.innerHTML=close+content+reports+(panel===2?provincePanel(s,h,neighbors,center):'')
+
 }
 setInterval(()=>{if(!demo&&!document.hidden&&v)refresh()},15000);
 if(sessionStorage.twSession){({token,userKey}=JSON.parse(sessionStorage.twSession));id=localStorage.getItem(userKey);lobby();if(id)refresh()}
