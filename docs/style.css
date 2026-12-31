@@ -30,3 +30,22 @@ main:has(#actions:not([hidden])) .hint{left:43%;max-width:31%}
 #atlas .label{stroke:#13262d;stroke-width:2.2px}
 @media(max-width:980px){.hint,main:has(#actions:not([hidden])) .hint{top:62px;bottom:auto;font-size:12px;left:50%;max-width:60%;width:max-content;padding:5px 9px;gap:5px}.place{max-width:40vw}}
 @media(max-width:730px){.hint,main:has(#actions:not([hidden])) .hint{top:49px;max-width:95vw;width:95vw;justify-content:space-between}.hint button{font-size:12px;white-space:normal}.place{max-width:67vw}main:has(#atlas) #actions:not(:empty){max-height:33%}#atlas{touch-action:none}}
+#atlas g[data-region]:hover path{stroke:#c58822;stroke-width:2;filter:brightness(1.07)}
+#atlas g[data-region]{cursor:pointer}
+#atlas text.label{stroke-width:1.45px}
+.place{pointer-events:auto;width:300px;max-width:31vw;max-height:42%;overflow:auto}
+.vicinity{font-size:12px;margin-top:6px}
+.vicinity small{display:block;margin-top:7px;letter-spacing:1px;font-size:10px}
+.links{display:flex;flex-wrap:wrap;margin-top:3px;gap:4px}
+.links button{text-align:left;padding:6px 5px;font-size:11px;margin:0;flex:auto}
+.links i{display:inline-block;width:8px;height:8px;margin-right:4px;border-radius:50%}
+.place b{font-size:18px}.place .links{color:#fdf7e7}
+@media(max-width:730px){
+.place{max-width:100%;width:100%;bottom:62px;max-height:24%;left:0;padding:7px 9px}
+.place b{display:inline;font-size:15px;margin-right:5px}
+.place>small{display:block}.place>div:not(.vicinity){display:none}
+.place .links{flex-wrap:nowrap;overflow:auto;padding-bottom:2px}
+.links button{white-space:nowrap;font-size:12px;min-height:38px;padding:8px}
+#mini{width:62px;bottom:calc(24% + 67px)}
+.vicinity{margin:2px 0}.vicinity small{margin:2px 0}
+}

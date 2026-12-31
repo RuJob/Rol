@@ -12,7 +12,7 @@ http.createServer(async(req,res)=>{
     const path=req.url.split('?')[0];
     if(req.method==='GET'){
       if(path==='/config')return send(200,JSON.stringify({url,pub}));
-      if(['/client.js','/sim.js','/style.css'].includes(path))return send(200,fs.readFileSync(__dirname+'/public'+path),path.endsWith('.css')?'text/css':'text/javascript; charset=utf-8');
+      if(['/provinces.js','/atlas.js','/client.js','/sim.js','/style.css'].includes(path))return send(200,fs.readFileSync(__dirname+'/public'+path),path.endsWith('.css')?'text/css':'text/javascript; charset=utf-8');
       if(path==='/'||path==='/local.html')return send(200,fs.readFileSync(__dirname+'/public/'+(path==='/'?'index.html':'local.html')),'text/html; charset=utf-8');
     }
     if(req.method!=='POST'||path!=='/api')return send(404,'{}');

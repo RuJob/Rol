@@ -1,22 +1,36 @@
-const e=require('./engine.cjs'),a=require('node:assert/strict');
+const engine=require('./engine.cjs'), assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const ctx=vm.createContext({structuredClone});
+for(const file of ['provinces','sim'])vm.runInContext(fs.readFileSync('docs/'+file+'.js','utf8'),ctx)
+const loops=vm.runInContext('provinces.loops',ctx),sim=vm.runInContext('simulate',ctx);
+const adj=loops.map(edges=>loops.flatMap((other,j)=>edges.some(e=>other.includes(-e))?[j]:[]));
+const starts=new Set();
 for(let size=11;size<=15;size++){
-const s=e(null,null,'fresh',{size});
-const sea=s.h.filter(h=>h.terrain==='Mar'),land=s.h.filter(h=>h.terrain!=='Mar');
-a.equal(sea.length,210-size*10);a.equal(land.length,size*10);a.equal(land.filter(h=>h.owner===null).length,size*6);
-function adj(x,y){let r=Math.floor(x/15),dy=Math.abs(r-Math.floor(y/15)),dx=y%15-x%15;return dy===0?Math.abs(dx)===1:dy===1&&(dx===0||dx===(r%2?1:-1))}
-function visit(start,list){let set=new Set([start]);for(const j of set)for(const h of list)if(adj(j,h.id))set.add(h.id);return set}
-s.f.forEach((f,i)=>{
- let homes=land.filter(h=>h.owner===i),ports=homes.filter(h=>h.port);
- a.equal(homes.length,4);a.equal(visit(f.capital,homes).size,4);a.equal(ports.length,1);a.ok(sea.some(h=>adj(ports[0].id,h.id)));
- a.equal(homes.flatMap(h=>h.build).length,8);
-});
-
-a.equal(visit(sea[0].id,sea).size,sea.length);a.equal(visit(land[0].id,land).size,land.length);
-for(const f of s.f){
-const near=land.filter(h=>h.owner===null&&s.h.some(k=>k.owner===s.f.indexOf(f)&&adj(k.id,h.id)));
-a.ok(near.length>=2)
+ for(let t=0;t<40;t++){
+ let s=engine(null,null,'fresh',{size});
+ let capitals=s.f.map(f=>f.capital);
+ starts.add(capitals.join(','));
+ assert.equal(s.f.length,size);assert.equal(new Set(capitals).size,size);
+ assert.equal(s.h.filter(h=>h.owner!==null).length,size);
+ assert.equal(s.h.filter(h=>h.terrain!=='Mar').length,size*10);
+ assert.equal(new Set(s.h.map(h=>h.terrain)).size,7);
+ for(const [i,f] of s.f.entries()){
+ const h=s.h[f.capital];assert.notEqual(h.terrain,'Mar');assert.equal(h.owner,i);
+ assert.equal(h.build.length,4);assert.ok(f.units.every(u=>u.hex===h.id));
+ assert.ok(adj[h.id].some(k=>s.h[k].owner===null&&s.h[k].terrain!=='Mar'));
+ assert.ok(adj[h.id].every(k=>s.h[k].owner===null));
+ }
+ if(t)continue;
+ const r=sim(s,0,'report',{});
+ assert.equal(r.de,2);assert.equal(r.e.u[2],36);
+ for(let i=0;i<210;i++)assert.deepEqual([...r.neighbors(i)].sort(),[...adj[i]].sort());
+ const start=s.f[0].capital,target=adj[start].find(j=>s.h[j].terrain!=='Mar');
+ s.phase=6;
+ s=engine(s,0,'move',{hex:target,unit:s.f[0].units[0].id});
+ s=engine(s,null,'advance',{});
+ assert.equal(s.f[0].units[0].hex,target);
+ for(let j=0;j<16;j++)s=engine(s,null,'advance',{});
+ assert.deepEqual(s.f.map(f=>f.capital),capitals)
+ }
 }
-let t=s; for(let j=0;j<16;j++)t=e(t,null,'advance',{});
-a.deepEqual(t.f.map(x=>x.capital),s.f.map(x=>x.capital))
-}
-console.log('PASS 11–15 players, land and sea connectivity, ports, neutral frontiers, capital stability')
+assert.ok(starts.size>190);
+console.log('PASS 200 starts, one land capital each, seven terrains, shared edges, movement and persistence')
