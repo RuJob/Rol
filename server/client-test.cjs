@@ -13,5 +13,6 @@ run('switchRole(-1)');await new Promise(r=>setImmediate(r));
 await run("issueOrder('advance')");
 assert.match(fields.game.innerHTML,/Investigación/);
 run('logout()');assert.equal(fields.map.innerHTML,'');
+await run("practice(true)");assert.equal(run("hex"),31);await run("issueOrder('assault',{unit:unitChoice,hex:32})");await run("switchRole(-1)");await run("issueOrder('advance')");assert.equal(run("v.state.h[32].owner"),0);
 console.log('PASS: client dashboard, 210 hexes, actions, roles and phase change');
 })();
