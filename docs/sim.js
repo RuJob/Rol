@@ -115,7 +115,10 @@ function battles(attacks){
  }
 }
 
-function resolveRoutes(){let pending=[];for(let o of s.orders){let a=s.f[o.nation].units.filter(u=>o.ids?.includes(u.id));if(!a.length)continue;let budget=Math.min(...a.map(u=>mp(u,o.nation))),full=budget;while(o.path.length){let h=s.h[o.path[0]],c=cost(h,o.domain);if(!adj(a[0].hex,h.id)||!pass(o.nation,o.domain,h)||h.occupation!==null&&h.occupation!==o.nation){o.path=[];break}if(c>budget&&budget!==full)break;budget-=c;a.forEach(u=>u.hex=h.id);o.path.shift()}if(o.path.length)pending.push(o)}s.orders=pending}
+function resolveRoutes(){let pending=[];for(let o of s.orders){let a=s.f[o.nation].units.filter(u=>o.ids?.includes(u.id));if(!a.length)continue;if(a.some(u=>u.eo<20||u.hex!==a[0].hex))continue;
+let budget=Math.min(...a.map(u=>mp(u,o.nation)));while(o.path.length){let h=s.h[o.path[0]],c=cost(h,o.domain);if(!adj(a[0].hex,h.id)||!pass(o.nation,o.domain,h)||h.occupation!==null&&h.occupation!==o.nation){o.path=[];break}c-=o.paid||0;
+if(c>budget){o.paid=(o.paid||0)+budget;break}
+delete o.paid;budget-=c;a.forEach(u=>u.hex=h.id);o.path.shift()}if(o.path.length)pending.push(o)}s.orders=pending}
 function connected(i,id){let h=s.h[id];if(h.owner!==i)return false;let q=[s.f[i].capital],seen=new Set(q);while(q.length){let a=q.shift();if(a===id)return true;for(let b of neighbors(a))if(!seen.has(b)&&s.h[b].owner===i&&s.h[b].occupation===null){seen.add(b);q.push(b)}}return false}
 function supplied(i,a){return connected(i,a.hex)||neighbors(a.hex).some(j=>connected(i,j))||active(i)&&i===12}
 function occupy(){let h=s.h[selected],f=s.f[nation];if(s.phase!==6||h.owner!==null||h.terrain==='Mar'||h.occupation!==null||!f.units.some(a=>a.hex===selected&&catalog[a.c][0].startsWith('CON')&&a.eo>=40))return alert('Requiere compañía operativa en región neutral');h.occupation=nation;h.occupiedTurn=s.turn;commit('Ocupación neutral')}
@@ -132,7 +135,7 @@ const render61=render;render=function(){render61();let h=s.h[selected],f=s.f[nat
 
 
 s=state?structuredClone(state):fresh(); nation=actor??0; selected=s.f[nation].capital; render=()=>{}; save=()=>{};
-if(action==='report')return {neighbors,cost,mp,domain,supplied,members,catalog,gear,mods,industry,family,ability,passive,activeCosts,cooldown,buildCost,space,slots,e:econ(nation),de:de(nation)};if(action==='fresh'){if(state||actor!==null)throw Error('Inicio reservado');return s;}
+if(action==='report')return {route,neighbors,cost,mp,domain,supplied,members,catalog,gear,mods,industry,family,ability,passive,activeCosts,cooldown,buildCost,space,slots,e:econ(nation),de:de(nation)};if(action==='fresh'){if(state||actor!==null)throw Error('Inicio reservado');return s;}
 if(action==='view'){let v=structuredClone(s);if(actor===null)return v;v.f=v.f.map((f,i)=>i===actor?f:{name:f.name,capital:f.capital,units:[],r:[0,0,0,0],nt:1,research:[]});v.h=v.h.map(h=>({...h,build:h.owner===actor?h.build:[],explored:h.explored.filter(i=>i===actor)}));v.orders=v.orders.filter(o=>o.nation===actor);v.treaties=v.treaties.flatMap((t,i)=>t.a===actor||t.b===actor?[{...t,index:i}]:[]);v.log=[];v.battles=(s.battles||[]).filter(b=>b.participants.includes(actor));v.contacts=s.f.flatMap((f,i)=>i===actor?[]:f.units.filter(a=>visible(actor,a.hex)).map(a=>({hex:a.hex,nation:i})));return v;}
 const integer=(v,min,max)=>{if(!Number.isInteger(v)||v<min||v>max)throw Error('Argumento inválido');return v};
 if(action==='advance'){if(actor!==null)throw Error('Solo GM');advance();return s;}

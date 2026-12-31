@@ -48,7 +48,7 @@ function draw(){
  $('game').innerHTML='<h2>'+esc(v.title)+'</h2>';
  if(!s){$('rail').innerHTML='';$('actions').hidden=false;$('map').innerHTML='';$('actions').innerHTML='<h2>Elige nación</h2>'+names.slice(0,v.size??15).map((n,j)=>'<button '+(v.taken.includes(j)?'disabled':'')+' onclick="issueOrder(\'claim\',{},'+j+')">'+n+'</button>').join('');return}
  let f=s.f[i],h=s.h[hex],r=simulate(s,i,'report',{}),{catalog,e,ability,gear,mods}=r;
- $('game').innerHTML+='<small>'+ (gm?'DIRECCIÓN GM':names[i])+'　/　T'+s.turn+'　/　'+s.phase+' · '+phases[s.phase]+'　·　R'+v.revision+'</small>';
+ $('game').innerHTML+='<small>'+ (gm?'DIRECCIÓN GM':names[i])+'　/　T'+s.turn+'　/　'+s.phase+' · '+phases[s.phase]+'</small>';
  if(f)$('game').innerHTML+='<div class="stats">'+resources.map((n,j)=>'<article><small>'+n+'</small><b>'+f.r[j]+'</b>+'+e.p[j]+' / −'+e.u[j]+'</article>').join('')+'</div><p>Desarrollo '+r.de.toFixed(2)+' · NT '+f.nt+' · '+f.units.length+' unidades · '+s.h.filter(x=>x.owner===i).length+(s.h.filter(x=>x.owner===i).length===1?' región':' regiones')+'</p>';
  const district=s.layout==="distritos-1",modern=s.h.length===304,cols=modern?16:15,rows=modern?19:14;
  const dx=43.30127,dy=37.5,mw=district?720:(cols+.5)*dx,mh=district?560:(rows-1)*dy+50;
@@ -91,7 +91,7 @@ function draw(){
  function camera(){
  const width=svg.clientWidth||900,height=svg.clientHeight||600;
  ratio=overview?Math.max(mw/width,mh/height)*1.09:Math.min((width<720?270:570)/width,465/height)*1.55/zoom;
- const w=width*ratio,H=height*ratio,X=(overview?mw/2:cx+panX)-w/2,Y=(overview?mh/2:cy+panY)-H/2;
+ const w=width*ratio,H=height*ratio,X=(overview?mw/2:cx+panX)-w/2,Y=(overview?mh/2:cy+panY)-H*(width<=730&&!overview?(opened&&panel===2?.22:.405):.5);
  svg.setAttribute?.('viewBox',[X,Y,w,H].join(' '));
  Object.entries({x:X,y:Y,width:w,height:H}).forEach(([k,v])=>$('lens').setAttribute?.(k,v))
  }
@@ -102,7 +102,7 @@ function draw(){
  svg.onpointerup=svg.onpointercancel=()=>{drag=null;setTimeout(()=>moved=false,60)};
  svg.onwheel=a=>{a.preventDefault();scaleBy(a.deltaY<0?1.12:.89)};
  const reports='<details><summary>Partes de combate · '+(s.battles||[]).length+'</summary>'+(s.battles||[]).map(b=>'<p><button onclick="focusHex('+b.hex+')">T'+b.turn+' · #'+b.hex+'</button> '+esc(b.text)+'</p>').join('')+'</details>';
- let out=$('actions');out.hidden=!opened;
+ let out=$('actions');out.hidden=!opened;out.className=!gm&&panel===2?'forces':'';out.scrollTop=0;
  const tabs=gm?['Consola GM']:['Industria','Reclutar','Fuerzas','Desarrollo','Diplomacia'];
  const icons=gm?['M4 19h16M5 16V9l4 3 3-8 3 8 4-3v7Z']:['M3 20V9l6 4V9l6 4V4h4l2 16ZM7 17h2m3 0h2','M12 3v18M3 12h18M4 4h16v16H4Z','M4 4l8 5 8-5v6l-8 5-8-5ZM4 15l8 5 8-5','M9 3h6m-5 1v6L4 20h16l-6-10V4M8 15h8','M12 2a10 10 0 1 0 .01 0ZM2 12h20M12 2Q3 12 12 22Q21 12 12 2'];
  $('rail').innerHTML=tabs.map((n,j)=>'<button class="'+(opened&&(gm||j===panel)?'on':'')+'" onclick="togglePanel('+(gm?'':j)+')"><svg viewBox="0 0 24 24"><path d="'+icons[j]+'"/></svg>'+n+'</button>').join('');
@@ -122,15 +122,26 @@ function draw(){
  let a=f.units.find(x=>x.id===unitChoice)||f.units.find(x=>x.hex===hex)||f.units[0];
  if(a){
  unitChoice=a.id;
- const group=r.members(i,a.id);
- content='<h2>Estado mayor</h2><small>DESTINO　#'+hex+' · '+kind(h)+'</small><select id="unit" aria-label="Unidad" onchange="unitChoice=this.value;draw()">'+f.units.map(u=>'<option '+(u===a?'selected':'')+' value="'+esc(u.id)+'">'+esc(catalog[u.c][1])+' · #'+u.hex+' · '+esc(u.id)+'</option>').join('')+'</select><button onclick="focusHex('+a.hex+')">◎ Localizar</button><strong>'+esc(a.group)+' · '+group.length+' uds.</strong><p>Estado '+a.eo+'% · '+Math.min(...group.map(u=>r.mp(u,i)))+' PM · '+(r.supplied(i,a)?'Abastecida':'Aislada')+'</p><p>'+[...a.gear.map(j=>gear[j][0]),...a.mods.map(j=>mods[j][0])].map(esc).join(' · ')+'</p>'+button('Marchar','move',{unit:a.id,hex},s.phase!==6)+button('Asaltar','assault',{unit:a.id,hex},s.phase!==6)+button('Explorar','explore',{hex},s.phase!==6)+button('Ocupar','occupy',{hex},s.phase!==6)+'<p>Fase 6 · Elige una unidad, después toca la región de destino. El asalto exige frontera terrestre rival sin pacto.</p>'+s.orders.map(o=>'<p>'+(o.attack?'Asalto':'Marcha')+' · '+o.ids.length+' uds. → '+o.path.join(' → ')+'</p>').join('')+button('Cancelar órdenes','cancel',{},s.phase!==6)+'<details><summary>Organización · fase 3</summary><input id="group" placeholder="Agrupación"><button onclick="issueOrder(\'group\',{unit:unitChoice,group:$(\'group\').value})">Agrupar</button></details>'+[gear,mods].map((list,m)=>'<details><summary>'+(m?'Módulos':'Equipo')+' · precio base</summary>'+list.map((x,j)=>button(x[0]+' · NT '+x[1]+' · '+x[3]+' MAT / '+x[4]+' CRE','install',{unit:a.id,hex,i:j,mod:!!m},!admin)).join('')+'</details>').join('')
+ const group=r.members(i,a.id),d=r.domain(a),path=r.route(i,d,a.hex,hex),pm=Math.min(...group.map(u=>r.mp(u,i)));
+ const total=path?.reduce((sum,j)=>sum+r.cost(s.h[j],d),0);
+ const problem=group.some(u=>s.orders.some(o=>o.ids.includes(u.id)))?'Orden pendiente':group.some(u=>u.eo<20)?'Estado insuficiente':a.hex===hex?'Toca el destino en el mapa':!path?'Sin ruta de marcha':d==='air'&&(!h.base||h.owner!==i||total>pm)?'Elige una base propia al alcance':'';
+ const preview='<div class="route">#'+a.hex+' → #'+hex+' · '+kind(h)+'<br>'+(problem||total+' PM · '+Math.ceil(total/pm)+' turno(s) estimados · '+[a.hex,...path].join(' → '))+'</div>';
+ content='<h2>Estado mayor</h2><select id="unit" aria-label="Unidad" onchange="unitChoice=this.value;draw()">'+f.units.map(u=>'<option '+(u===a?'selected':'')+' value="'+esc(u.id)+'">'+esc(catalog[u.c][1])+' · #'+u.hex+' · '+esc(u.id)+'</option>').join('')+'</select><button onclick="focusHex('+a.hex+')">◎ Localizar</button><strong>'+esc(a.group)+' · '+group.length+' uds.</strong><p>Estado '+a.eo+'% · '+Math.min(...group.map(u=>r.mp(u,i)))+' PM · '+(r.supplied(i,a)?'Abastecida':'Aislada')+'</p><p>'+[...a.gear.map(j=>gear[j][0]),...a.mods.map(j=>mods[j][0])].map(esc).join(' · ')+'</p>'+preview+button('Marchar','move',{unit:a.id,hex},s.phase!==6||!!problem)+button('Asaltar','assault',{unit:a.id,hex},s.phase!==6)+button('Explorar','explore',{hex},s.phase!==6)+button('Ocupar','occupy',{hex},s.phase!==6)+'<p>Fase 6 · Elige una unidad, después toca la región de destino. El asalto exige frontera terrestre rival sin pacto.</p>'+s.orders.map(o=>'<p>'+(o.attack?'Asalto':'Marcha')+' · '+o.ids.length+' uds. '+(o.paid?' · '+o.paid+' PM invertidos ':'')+' → '+o.path.join(' → ')+'</p>').join('')+button('Cancelar órdenes','cancel',{},s.phase!==6)+'<details><summary>Organización · fase 3</summary><input id="group" placeholder="Agrupación"><button onclick="issueOrder(\'group\',{unit:unitChoice,group:$(\'group\').value})">Agrupar</button></details>'+[gear,mods].map((list,m)=>'<details><summary>'+(m?'Módulos':'Equipo')+' · precio base</summary>'+list.map((x,j)=>button(x[0]+' · NT '+x[1]+' · '+x[3]+' MAT / '+x[4]+' CRE','install',{unit:a.id,hex,i:j,mod:!!m},!admin)).join('')+'</details>').join('')
  }else content='Sin unidades disponibles';
  }
- if(panel===3)content='<h2>'+ability[i]+'</h2>'+esc(r.passive[i])+'<p>'+r.activeCosts[i].map((x,j)=>x+' '+resources[j]).join(' · ')+' · Recarga '+r.cooldown[i]+' turnos</p>'+button('Activar','activate')+button('Subir NT','tech',{},!admin||f.nt>=5)+'<p>Fase 4 · Investigación</p><input id="project" maxlength="80" placeholder="Proyecto"><button onclick="issueOrder(\'research\',{name:$(\'project\').value})">Investigar</button>'+f.research.map(x=>'<p>'+esc(JSON.stringify(x))+'</p>').join('');
+ if(panel===3){
+ const n=f.nt,need=[0,4,7,11,16][n],price=Math.ceil([0,600,1200,2400,4000][n]*(i===3?.85:1)),free=f.r[3]-e.u[3];
+ const reasons=[!admin&&'Disponible en fase 3',f.techTurn===s.turn&&'Ya avanzaste este turno',r.de<need&&'Faltan '+(need-r.de).toFixed(2)+' de desarrollo',free<price&&'Faltan '+(price-free)+' CRE libres'].filter(Boolean);
+ const tech='<section class="card"><strong>Nivel tecnológico '+n+(n<5?' → '+(n+1):' · máximo')+'</strong>'+(n===5?'':'<p>Desarrollo '+r.de.toFixed(2)+' / '+need+'</p><progress value="'+r.de+'" max="'+need+'"></progress><p>'+free+' CRE libres · '+e.u[3]+' en reserva</p>'+button('Subir a NT '+(n+1)+' · '+price+' CRE','tech',{},!!reasons.length)+'<p>'+reasons.join(' · ')+(r.de<need?'. Construye o amplía industrias.':'')+'</p>')+'</section>';
+ const ready=s.phase===4&&f.researchTurn!==s.turn;
+ const lab='<section class="card"><strong>Investigación · fase 4</strong><p>'+(f.researchTurn===s.turn?'Proyecto registrado este turno.':'Un proyecto gratuito por turno · calidad 1d10 + '+3*(n-1))+'</p>'+(ready?'<input id="project" maxlength="80" aria-label="Proyecto" placeholder="Nombre del proyecto"><button onclick="if(document.getElementById(&quot;project&quot;).value.trim())issueOrder(&quot;research&quot;,{name:document.getElementById(&quot;project&quot;).value})">Investigar</button>':'')+f.research.slice().reverse().map(x=>'<p>'+esc(x.n)+' · Calidad '+x.q+' (dado '+x.roll+')</p>').join('')+'</section>';
+ const when=[3,5,6,4,6,3,3,6,3,3,6,5,6,6,3][i],wait=Math.max(0,f.last+r.cooldown[i]-s.turn);
+ content='<h2>Desarrollo</h2>'+(s.phase===4?lab+tech:tech+lab)+'<details '+(when===s.phase&&when!==3?'open':'')+'><summary>Habilidad · '+ability[i]+'</summary>'+esc(r.passive[i])+'<p>'+r.activeCosts[i].map((x,j)=>x+' '+resources[j]).join(' · ')+' · Recarga '+r.cooldown[i]+' turnos</p>'+button(wait?'Faltan '+wait+' turnos':'Activar · fase '+when,'activate',{},!!wait||when!==s.phase)+'</details><details><summary>Balance nacional</summary>'+resources.map((x,j)=>'<p>'+x+' · '+f.r[j]+' (+'+e.p[j]+') {−'+e.u[j]+'}</p>').join('')+'</details>'
+ }
  if(panel===4)content='<h2>Diplomacia</h2>Fase 5<select id="other">'+names.slice(0,s.f.length).map((n,j)=>j===i?'':'<option value="'+j+'">'+n+'</option>').join('')+'</select><button onclick="issueOrder(\'treaty\',{other:+$(\'other\').value})">No agresión</button><button onclick="issueOrder(\'access\',{other:+$(\'other\').value})">Acceso bilateral</button>'+s.treaties.map(t=>'<p>'+names[t.a]+' → '+names[t.b]+' · '+esc(t.status)+(t.b===i&&t.status==='Propuesto'?button('Aceptar','accept',{i:t.index}):'')+'</p>').join('');
  const needed=[3,3,6,4,5][panel];
  const guide=needed!==s.phase?'<p class="notice">Ahora · '+phases[s.phase]+'. '+(panel===2?'Desplazamientos en fase 6. Organización y equipo en fase 3.':panel===3?'Mejora en fase 3 e investiga en fase 4.':'Disponible en fase '+needed+' · '+phases[needed]+'.')+'</p>':'';
- out.innerHTML=close+guide+content+reports+(panel===2?provincePanel(s,h,neighbors,center):'')
+ out.innerHTML=close+(panel===3||panel===2?"":guide)+content+reports+(panel===2?provincePanel(s,h,neighbors,center):'')
 }
 setInterval(()=>{if(!demo&&!document.hidden&&v)refresh()},15000);
 if(sessionStorage.twSession){({token,userKey}=JSON.parse(sessionStorage.twSession));id=localStorage.getItem(userKey);lobby();if(id)refresh()}

@@ -49,3 +49,49 @@ main:has(#actions:not([hidden])) .hint{left:43%;max-width:31%}
 #mini{width:62px;bottom:calc(24% + 67px)}
 .vicinity{margin:2px 0}.vicinity small{margin:2px 0}
 }
+
+/* Alpha 0.6.9 */
+#actions .close{position:sticky;top:0;z-index:1;min-width:42px;background:#24434a;color:white}
+#actions{scrollbar-color:#beaa80 #162c33;overscroll-behavior:contain}
+#actions h2{font-size:24px;margin:8px 0 14px}
+#actions .card{padding:13px 14px;margin:10px 0;background:#18343c;border-radius:9px;border:1px solid #99b8b533}
+.card p{margin:6px 0;font-size:14px}
+.card progress{display:block;width:100%;height:9px;accent-color:#8bd6bb;margin:8px 0}
+.card button,.card input{width:100%;margin:5px 0;min-height:44px}
+.card button:not(:disabled){background:var(--gold);color:#142933}
+.card button:disabled{opacity:.78}
+.route{background:#0d2027;padding:9px 12px;border-left:3px solid var(--gold);font-size:14px;margin:6px 0}
+#actions summary{padding:5px 0}
+#actions .notice{font-size:13px}
+@media(max-width:730px){
+ body:has(#atlas){grid-template-columns:minmax(0,1fr) auto}
+ body:has(#atlas) header{display:none}
+ body:has(#atlas) #lobby{grid-column:2;grid-row:1;padding:2px 5px;gap:3px}
+ body:has(#atlas) #tutorial{font-size:0;letter-spacing:0}
+ #tutorial select,#lobby button{padding:5px;min-height:36px;max-width:96px}
+ #game:not(:empty){display:contents}
+ #game>small{grid-column:1;grid-row:1;padding:5px 9px;align-self:center;font-size:12px}
+ #game .stats{grid-column:1/-1;grid-row:2;background:#152c33;padding:6px 0;border-bottom:1px solid #816c43}
+ .stats article{display:flex;align-items:center;gap:4px;font-size:0;border:0;padding:0}
+ .stats b{font-size:14px}
+ .toolbar{top:7px;max-width:98%;justify-content:center}
+ .toolbar button{padding:8px 6px;min-height:37px}
+ .toolbar button:last-child,#mini{display:none}
+ main:has(#atlas){--foot:calc(59px + env(safe-area-inset-bottom))}
+ #rail:not(:empty){height:var(--foot);padding:2px 3px env(safe-area-inset-bottom);background:#0c2027}
+ #rail button{font-size:clamp(10px,2.9vw,13px);border-radius:7px;padding:5px 0}
+ .hint{top:54px;width:auto;right:8px;left:auto;transform:none;padding:0;border:none}
+ .hint span{display:none}
+ .hint button{margin:0;padding:9px 12px}
+ .place{bottom:var(--foot);border-radius:14px 14px 0 0;padding:9px 12px;max-height:30%}
+ .vicinity small{display:none}
+ .links button{min-height:40px}
+ main:has(#actions:not([hidden])) .hint,main:has(#actions:not([hidden])) .toolbar{display:none}
+ main:has(#atlas) #actions:not(:empty){inset:4px 0 var(--foot);width:100%;max-height:none;padding:12px 16px 45px;background:#10252c;border-radius:16px 16px 0 0}
+ main:has(#atlas) #actions.forces:not(:empty){top:43%;padding:8px 12px 32px}
+ #actions.forces h2{font-size:19px;margin:3px 0}
+ #actions.forces select{margin:4px 0}
+ #actions.forces p{margin:5px 0}
+ #actions.forces button{padding:9px}
+ body:has(#atlas) #status:not(:empty){top:auto;bottom:calc(64px + env(safe-area-inset-bottom));width:max-content;border-radius:7px}
+}
