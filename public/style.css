@@ -95,3 +95,6 @@ main:has(#actions:not([hidden])) .hint{left:43%;max-width:31%}
  #actions.forces button{padding:9px}
  body:has(#atlas) #status:not(:empty){top:auto;bottom:calc(64px + env(safe-area-inset-bottom));width:max-content;border-radius:7px}
 }
+.dispatch{position:absolute;z-index:3;top:10px;left:110px;background:#13383d;color:#ffda97;border-color:#ebc280}
+main:has(#actions:not([hidden])) .dispatch{display:none}
+@media(max-width:730px){.dispatch{top:54px;left:8px;margin:0;padding:8px 12px;font-size:12px}}

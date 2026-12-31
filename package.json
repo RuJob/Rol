@@ -1,10 +1,10 @@
 {
-  "name": "trywin-alpha-069",
-  "version": "0.6.9",
+  "name": "trywin-alpha-070",
+  "version": "0.7.0",
   "private": true,
   "scripts": {
     "start": "node server.cjs",
-    "test": "node server/legacy-test.cjs && node server/test.cjs && node server/api-test.cjs && node server/client-test.cjs && node server/flow-test.cjs && node server/combat-test.cjs && node server/board-test.cjs",
+    "test": "node server/legacy-test.cjs && node server/test.cjs && node server/api-test.cjs && node server/client-test.cjs && node server/flow-test.cjs && node server/combat-test.cjs && node server/board-test.cjs && node server/news-test.cjs",
     "pages": "node generate.cjs && node -e \"require('fs').cpSync('public','docs',{recursive:true})\""
   },
   "engines": {

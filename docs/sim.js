@@ -135,11 +135,48 @@ const render61=render;render=function(){render61();let h=s.h[selected],f=s.f[nat
 
 
 s=state?structuredClone(state):fresh(); nation=actor??0; selected=s.f[nation].capital; render=()=>{}; save=()=>{};
-if(action==='report')return {route,neighbors,cost,mp,domain,supplied,members,catalog,gear,mods,industry,family,ability,passive,activeCosts,cooldown,buildCost,space,slots,e:econ(nation),de:de(nation)};if(action==='fresh'){if(state||actor!==null)throw Error('Inicio reservado');return s;}
+// Each bulletin is drawn once by the authority. Only its public text is shared.
+const deck=[
+ ['El tren sin bandera','Un convoy de la antigua red ofrece su carga a las capitales.', ['Descargar acero',[25,0,0,0]],['Distribuir víveres',[0,30,0,0]]],
+ ['Luces de la Ruptura','Los colectores del norte vuelven a emitir corriente. Los talleres solicitan acceso.', ['Cargar acumuladores',[0,0,30,0]],['Vender la concesión',[0,0,0,45]]],
+ ['Grúas de madrugada','Los muelles recuperan una partida de maquinaria sumergida.', ['Reciclar piezas',[15,0,10,0]],['Restaurar motores',[-10,0,45,0]]],
+ ['La línea del pan','Una cooperativa solicita transporte para su cosecha antes de las lluvias.', ['Aceptar la donación',[0,15,0,0]],['Financiar el transporte',[0,50,0,-25]]],
+ ['El mercado del cobre','Una subasta de cables de telégrafo reúne a los gremios industriales.', ['Cobrar tasas',[0,0,0,30]],['Comprar el lote',[40,0,0,-20]]],
+ ['Brigadas de invierno','Los refugiados del valle ofrecen trabajo a cambio de refugio.', ['Abrir cocinas',[0,20,0,0]],['Alojar a las brigadas',[35,-10,0,10]]]
+];
+function publishNews(){
+  const pool=deck.filter(x=>x[0]!==s.bulletin?.title);
+  const [title,story,...options]=pool[Math.floor(Math.random()*pool.length)];
+  s.bulletin={turn:s.turn,title,story,options};
+  note('Boletín · '+title)
+}
+if(action==='report')return {route,neighbors,cost,mp,domain,supplied,members,catalog,gear,mods,industry,family,ability,passive,activeCosts,cooldown,buildCost,space,slots,e:econ(nation),de:de(nation)};if(action==='fresh'){if(state||actor!==null)throw Error('Inicio reservado');publishNews();return s;}
 if(action==='view'){let v=structuredClone(s);if(actor===null)return v;v.f=v.f.map((f,i)=>i===actor?f:{name:f.name,capital:f.capital,units:[],r:[0,0,0,0],nt:1,research:[]});v.h=v.h.map(h=>({...h,build:h.owner===actor?h.build:[],explored:h.explored.filter(i=>i===actor)}));v.orders=v.orders.filter(o=>o.nation===actor);v.treaties=v.treaties.flatMap((t,i)=>t.a===actor||t.b===actor?[{...t,index:i}]:[]);v.log=[];v.battles=(s.battles||[]).filter(b=>b.participants.includes(actor));v.contacts=s.f.flatMap((f,i)=>i===actor?[]:f.units.filter(a=>visible(actor,a.hex)).map(a=>({hex:a.hex,nation:i})));return v;}
 const integer=(v,min,max)=>{if(!Number.isInteger(v)||v<min||v>max)throw Error('Argumento inválido');return v};
-if(action==='advance'){if(actor!==null)throw Error('Solo GM');advance();return s;}
+if(action==='advance'){
+ if(actor!==null)throw Error('Solo GM');
+ advance();
+ if(s.phase===2){
+  publishNews()
+ }
+ return s;
+}
 if(actor===null)throw Error('Selecciona nación de jugador');
 selected=integer(args.hex??selected,0,s.h.length-1); fields.unit={value:String(args.unit??'')};fields.group={value:String(args.group??'').slice(0,40)};fields.other={value:String(integer(args.other??0,0,s.f.length-1))};fields.researchName={value:String(args.name??'').slice(0,80)};
-let before=JSON.stringify(s);switch(action){case 'assault':assault(fields.unit.value,selected);break;case 'construct':construct(integer(args.k,0,3),integer(args.l,0,3),integer(args.j??-1,-1,5));break;case 'recruit':recruit(integer(args.i,0,47));break;case 'tech':tech();break;case 'activate':activate();break;case 'research':research();break;case 'install':install(integer(args.i,0,args.mod===true?11:19),args.mod===true);break;case 'group':group();break;case 'move':if(!orderMove(fields.unit.value,selected))throw Error('Ruta inválida');break;case 'occupy':occupy();break;case 'annex':annex();break;case 'explore':explore();break;case 'facility':facility();break;case 'treaty':treaty();break;case 'access':accessTreaty();break;case 'accept':accept(integer(args.i,0,s.treaties.length-1));break;case 'cancel':if(s.phase!==6)throw Error('Fase incorrecta');s.orders=s.orders.filter(o=>o.nation!==nation);break;default:throw Error('Acción no admitida');}if(JSON.stringify(s)===before)throw Error('Sin cambios');return s;
+let before=JSON.stringify(s);switch(action){
+case 'respond':{
+ const b=s.bulletin,f=s.f[nation];
+ if(!b||b.turn!==s.turn||![2,3].includes(s.phase)||f.decision?.turn===s.turn)throw Error('Decisión cerrada');
+ const [label,delta]=b.options[integer(args.choice,0,1)],reserve=econ(nation).u;
+ if(delta.some((x,j)=>x<0&&f.r[j]+x<reserve[j]))throw Error('Faltan reservas libres');
+ f.r=f.r.map((x,j)=>x+delta[j]);
+ f.decision={turn:s.turn,label,delta};commit(names[nation]+' · '+b.title+' · '+label);break
+}
+case 'cancelOne':{
+ if(s.phase!==6)throw Error('Solo durante órdenes');
+ const o=s.orders.find(x=>x.nation===nation&&x.ids.includes(fields.unit.value));
+ if(!o)throw Error('Orden no encontrada');
+ s.orders=s.orders.filter(x=>x!==o);commit('Orden retirada');break
+}
+case 'assault':assault(fields.unit.value,selected);break;case 'construct':construct(integer(args.k,0,3),integer(args.l,0,3),integer(args.j??-1,-1,5));break;case 'recruit':recruit(integer(args.i,0,47));break;case 'tech':tech();break;case 'activate':activate();break;case 'research':research();break;case 'install':install(integer(args.i,0,args.mod===true?11:19),args.mod===true);break;case 'group':group();break;case 'move':if(!orderMove(fields.unit.value,selected))throw Error('Ruta inválida');break;case 'occupy':occupy();break;case 'annex':annex();break;case 'explore':explore();break;case 'facility':facility();break;case 'treaty':treaty();break;case 'access':accessTreaty();break;case 'accept':accept(integer(args.i,0,s.treaties.length-1));break;case 'cancel':if(s.phase!==6)throw Error('Fase incorrecta');s.orders=s.orders.filter(o=>o.nation!==nation);break;default:throw Error('Acción no admitida');}if(JSON.stringify(s)===before)throw Error('Sin cambios');return s;
 };
