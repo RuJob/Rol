@@ -23,3 +23,10 @@ main:has(#atlas) #actions:not(:empty){right:12px;top:66px;width:min(345px,36vw);
  input,select{font-size:16px}
 }
 @media(max-height:590px) and (min-width:731px){#rail button{padding:4px}#rail svg{display:none}.place{padding:6px;font-size:11px}}
+#demoSize{width:max-content;display:inline-block;margin:4px 10px 4px 0}
+.hint{position:absolute;z-index:3;bottom:14px;left:50%;transform:translateX(-50%);padding:9px 12px;background:#0d242df7;color:#ffedcc;border:1px solid #f2c87970;border-radius:6px;font-size:14px;display:flex;gap:12px;align-items:center;max-width:41%;box-shadow:0 6px 22px #08131c66}
+.hint button{white-space:nowrap;font-size:13px;padding:9px}.notice{color:var(--gold);margin:2px 38px 10px 0}.place{max-width:26vw}
+main:has(#actions:not([hidden])) .hint{left:43%;max-width:31%}
+#atlas .label{stroke:#13262d;stroke-width:2.2px}
+@media(max-width:980px){.hint,main:has(#actions:not([hidden])) .hint{top:62px;bottom:auto;font-size:12px;left:50%;max-width:60%;width:max-content;padding:5px 9px;gap:5px}.place{max-width:40vw}}
+@media(max-width:730px){.hint,main:has(#actions:not([hidden])) .hint{top:49px;max-width:95vw;width:95vw;justify-content:space-between}.hint button{font-size:12px;white-space:normal}.place{max-width:67vw}main:has(#atlas) #actions:not(:empty){max-height:33%}#atlas{touch-action:none}}

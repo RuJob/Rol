@@ -9,7 +9,7 @@ await p.route('https://**',r=>r.fulfill({json:{ready:true}}));
 await p.goto('file://'+require('path').resolve('docs/index.html'));
 const click=name=>p.getByRole('button',{name,exact:true}).click();
 await click('Probar una partida');console.log(await p.locator('#status').innerText(),errors);
-assert.equal(await p.locator('polygon').count(),304);
+assert.equal(await p.locator('polygon').count(),210);
 await click('Reclutar');await p.locator('#actions details button').first().click();
 assert.match(await p.locator('#game').textContent(),/5 unidades/);
 for(let n of ['Fuerzas','Desarrollo','Diplomacia','Industria'])await click(n);

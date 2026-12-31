@@ -22,25 +22,25 @@ let b=JSON.parse(raw),uid=user.id;
 
 if(typeof b?.action!=='string'||b.action==='fresh') return send(400,{error:'Orden inválida'});
 
-if(b.action==='create'){let g=(await db('','POST',{owner:uid,title:String(b.title||'Trywin').slice(0,80),state:engine(null,null,'fresh',{})}))[0];
+if(b.action==='create'){let g=(await db('','POST',{owner:uid,title:String(b.title||'Trywin').slice(0,80),state:engine(null,null,'fresh',{size:b.size})}))[0];
 return send(200,{id:g.id,invite:g.invite})}if(b.action==='join'){if(!uuid(b.invite))return send(400,{});
 let g=(await db('?invite=eq.'+b.invite))[0];
 if(!g)return send(404,{});
 if(g.owner===uid||Object.hasOwn(g.members,uid))return send(200,{id:g.id});
-if(Object.keys(g.members).length>=15)return send(409,{error:'Partida llena'});
+if(Object.keys(g.members).length>=g.state.f.length)return send(409,{error:'Partida llena'});
 let members={...g.members,[uid]:-1};
 let rows=await db('?id=eq.'+g.id+'&revision=eq.'+g.revision,'PATCH',{members,revision:g.revision+1});
 return send(rows.length?200:409,rows.length?{id:g.id}:{error:'Reintenta'})}if(!uuid(b.id))return send(400,{});
 let g=(await db('?id=eq.'+b.id))[0];
 if(!g||g.owner!==uid&&!Object.hasOwn(g.members,uid))return send(403,{});
 let gm=g.owner===uid,actor=gm?null:g.members[uid];
-if(b.action==='view')return send(200,{revision:g.revision,gm,actor,title:g.title,invite:gm?g.invite:undefined,taken:Object.values(g.members),state:actor===-1?null:engine(g.state,actor,'view',{})});
+if(b.action==='view')return send(200,{revision:g.revision,gm,actor,size:g.state.f.length,title:g.title,invite:gm?g.invite:undefined,taken:Object.values(g.members),state:actor===-1?null:engine(g.state,actor,'view',{})});
 if(!uuid(b.request))return send(400,{error:'ID de operación requerido'});
 let receipt=uid+':'+b.request;
 if(Object.hasOwn(g.receipts,receipt))return send(200,{ok:true,duplicate:true});
 if(b.revision!==g.revision)return send(409,{error:'Estado cambiado, actualiza'});
 let patch={revision:g.revision+1,receipts:{...g.receipts,[receipt]:true}};
-if(b.action==='claim'){if(gm||actor!==-1||!Number.isInteger(b.nation)||b.nation<0||b.nation>14||Object.values(g.members).includes(b.nation))return send(403,{error:'Nación no disponible'});
+if(b.action==='claim'){if(gm||actor!==-1||!Number.isInteger(b.nation)||b.nation<0||b.nation>=g.state.f.length||Object.values(g.members).includes(b.nation))return send(403,{error:'Nación no disponible'});
 patch.members={...g.members,[uid]:b.nation}}else{if(actor===-1)return send(403,{});
 patch.state=engine(g.state,actor,b.action,b.args||{})}let rows=await db('?id=eq.'+g.id+'&revision=eq.'+g.revision,'PATCH',patch);
 return send(rows.length?200:409,rows.length?{ok:true}:{error:'Conflicto de versión, actualiza'})

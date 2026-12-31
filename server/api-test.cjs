@@ -34,5 +34,16 @@ global.fetch=async (url,opts)=>{
  assert.equal(v.invite,undefined);assert.equal(v.state.f[0].units.length,5);assert.equal(v.state.f[1].units.length,0);
  await call(owner,'advance',200);
  assert.equal(row.state.phase,4);
+ for(const size of [11,12,13,14,15]){
+  const game=await call(owner,'create',200,{size});
+  const layout=JSON.stringify(row.state.h);
+  const players=Array.from({length:size},()=>randomUUID());
+  for(const uid of players)await call(uid,'join',200,{invite:game.invite});
+  await call(randomUUID(),'join',409,{invite:game.invite});
+  await call(players[0],'claim',403,{nation:size});
+  for(let i=size-1;i>=0;i--)await call(players[i],'claim',200,{nation:i});
+  assert.equal(JSON.stringify(row.state.h),layout);
+  assert.equal(new Set(Object.values(row.members)).size,size);
+ }
  console.log('PASS: mock API, roles, claims, isolation, conflict and retry');
 })().catch(e=>{console.error(e);process.exitCode=1});
