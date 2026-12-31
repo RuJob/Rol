@@ -1,3 +1,12 @@
-# TRYWIN ONLINE
-La Era de las Soberanías — Alpha 0.6.3.
-Repositorio oficial del juego de estrategia multijugador. Infraestructura en preparación. No incluir credenciales ni datos de partidas.
+# TRYWIN · La Era de las Soberanías
+Alpha 0.6.3 · Fase 6 · Piloto multijugador. Universo industrial retrofuturista, mapa regional de 210 hexágonos, 11–15 jugadores y GM, 25–50 turnos flexibles. Fases 1–5 aprobadas con balance provisional. Consumo fundacional de 30 ENE.
+
+## Acceso
+Regístrate, confirma el correo si se solicita y entra. El GM crea partida y comparte el código por privado. Los demás se unen y eligen nación. El GM avanza las fases. Para volver desde otro dispositivo utiliza el mismo código con la misma cuenta. El modo local 0.6.2 es independiente. La sesión en línea requiere volver a entrar al recargar o caducar.
+
+## Operación
+Node 22 o superior. Ejecutar npm test. En una base nueva aplicar schema.sql una sola vez. Desplegar la función trywin con index.js generado por node bundle.cjs > index.js. La función valida la sesión con Auth antes de leer partidas o escribir. GET únicamente comprueba disponibilidad. Desactivar la validación JWT de la pasarela solo para esta función con validación interna. Render usa SUPABASE_URL y SUPABASE_PUBLISHABLE_KEY, npm test como build y npm start. Nunca incluir claves privilegiadas. Los cambios del motor requieren volver a desplegar la función.
+
+## Historial y siguientes pasos
+0.6.3 integra invitaciones, selección exclusiva, órdenes privadas, control por revisión y proyección por jugador. Revisión de despliegue con validación de reinicios, aislamiento de sesión y consultas cada 15 segundos con página visible.
+0.6.4 prevista para mejorar controles de catálogos, gestión GM y sesiones. Pendientes piloto con cuentas reales, combate híbrido completo, eventos, simulaciones de balance y documentación final.

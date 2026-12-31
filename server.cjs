@@ -1,6 +1,30 @@
-const http=require('node:http'),fs=require('node:fs'),crypto=require('node:crypto'),engine=require('./server/engine.cjs');
-const url=process.env.SUPABASE_URL,key=process.env.SUPABASE_SECRET_KEY,pub=process.env.SUPABASE_PUBLISHABLE_KEY;
-if(!url||!key||!pub)throw Error('Configura SUPABASE_URL, SUPABASE_SECRET_KEY y SUPABASE_PUBLISHABLE_KEY');
-async function db(path,method='GET',body){let r=await fetch(url+'/rest/v1/trywin_games'+path,{method,headers:{apikey:key,...(key.startsWith('eyJ')?{Authorization:'Bearer '+key}:{}),'Content-Type':'application/json',Prefer:'return=representation'},body:body===undefined?undefined:JSON.stringify(body)});if(!r.ok)throw Error('Error de persistencia');return r.json()}
-const uuid=v=>typeof v==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
-http.createServer(async(req,res)=>{const send=(status,data)=>{res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify(data))};try{if(req.method==='GET'){if(req.url==='/config')return send(200,{url,pub});let file={'/':'index.html','/local.html':'local.html'}[req.url];if(!file)return send(404,{});res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});return res.end(fs.readFileSync(__dirname+'/public/'+file))}if(req.method!=='POST'||req.url!=='/api')return send(404,{});let token=req.headers.authorization;if(!token?.startsWith('Bearer '))return send(401,{});let auth=await fetch(url+'/auth/v1/user',{headers:{apikey:pub,Authorization:token}});if(!auth.ok)return send(401,{});let user=await auth.json();if(!uuid(user.id)||user.is_anonymous)return send(403,{});let raw='';for await(const c of req){raw+=c;if(raw.length>16000)return send(413,{})}let b=JSON.parse(raw),uid=user.id;if(b.action==='create'){let g=(await db('','POST',{owner:uid,title:String(b.title||'Trywin').slice(0,80),state:engine(null,null,'fresh',{})}))[0];return send(200,{id:g.id,invite:g.invite})}if(b.action==='join'){if(!uuid(b.invite))return send(400,{});let g=(await db('?invite=eq.'+b.invite))[0];if(!g)return send(404,{});if(g.owner===uid||Object.hasOwn(g.members,uid))return send(200,{id:g.id});if(Object.keys(g.members).length>=15)return send(409,{error:'Partida llena'});let members={...g.members,[uid]:-1};let rows=await db('?id=eq.'+g.id+'&revision=eq.'+g.revision,'PATCH',{members,revision:g.revision+1});return send(rows.length?200:409,rows.length?{id:g.id}:{error:'Reintenta'})}if(!uuid(b.id))return send(400,{});let g=(await db('?id=eq.'+b.id))[0];if(!g||g.owner!==uid&&!Object.hasOwn(g.members,uid))return send(403,{});let gm=g.owner===uid,actor=gm?null:g.members[uid];if(b.action==='view')return send(200,{revision:g.revision,gm,actor,title:g.title,invite:gm?g.invite:undefined,taken:Object.values(g.members),state:actor===-1?null:engine(g.state,actor,'view',{})});if(!uuid(b.request))return send(400,{error:'ID de operación requerido'});let receipt=uid+':'+b.request;if(Object.hasOwn(g.receipts,receipt))return send(200,{ok:true,duplicate:true});if(b.revision!==g.revision)return send(409,{error:'Estado cambiado; actualiza'});let patch={revision:g.revision+1,receipts:{...g.receipts,[receipt]:true}};if(b.action==='claim'){if(gm||actor!==-1||!Number.isInteger(b.nation)||b.nation<0||b.nation>14||Object.values(g.members).includes(b.nation))return send(403,{error:'Nación no disponible'});patch.members={...g.members,[uid]:b.nation}}else{if(actor===-1)return send(403,{});patch.state=engine(g.state,actor,b.action,b.args||{})}let rows=await db('?id=eq.'+g.id+'&revision=eq.'+g.revision,'PATCH',patch);return send(rows.length?200:409,rows.length?{ok:true}:{error:'Conflicto de versión; actualiza'})}catch(e){send(400,{error:String(e.message).slice(0,180)})}}).listen(process.env.PORT||8080,'0.0.0.0');
+const http=require('node:http'),fs=require('node:fs');
+const url=process.env.SUPABASE_URL,pub=process.env.SUPABASE_PUBLISHABLE_KEY;
+if(!url||!pub?.startsWith('sb_publishable_'))throw Error('Revisa URL y clave pública');
+const endpoint=url+'/functions/v1/trywin';
+const headers={apikey:pub,'Content-Type':'application/json'};
+http.createServer(async(req,res)=>{
+  const send=(status,body,type='application/json')=>{
+    res.writeHead(status,{'Content-Type':type,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY'});
+    res.end(body);
+  };
+  try{
+    const path=req.url.split('?')[0];
+    if(req.method==='GET'){
+      if(path==='/config')return send(200,JSON.stringify({url,pub}));
+      if(path==='/'||path==='/local.html')return send(200,fs.readFileSync(__dirname+'/public/'+(path==='/'?'index.html':'local.html')),'text/html; charset=utf-8');
+    }
+    if(req.method!=='POST'||path!=='/api')return send(404,'{}');
+    let body='';
+    req.setEncoding('utf8');
+    for await(const chunk of req){body+=chunk;if(body.length>16000)return send(413,'{}')}
+    const r=await fetch(endpoint,{method:'POST',headers:{...headers,Authorization:req.headers.authorization||''},body,signal:AbortSignal.timeout(20000)});
+    return send(r.status,JSON.stringify(await r.json()));
+  }catch{return send(502,'{"error":"Servicio temporalmente inaccesible"}')}
+}).listen(process.env.PORT||8080,'0.0.0.0');
+async function check(){
+  const ready=await fetch(endpoint,{headers});
+  const denied=await fetch(endpoint,{method:'POST',headers,body:'{}'});
+  console.log('TRYWIN DB',ready.status,(await ready.json()).ready,'anonymous',denied.status);
+}
+check().catch(()=>console.warn('Verificar conexión con Supabase'));
