@@ -13,3 +13,6 @@ Node 22 o superior. Ejecutar npm test. En una base nueva aplicar schema.sql una 
 
 ### Publicación estática
 El cliente se conecta directamente a Auth y a la función de Supabase con URL y clave publicable. En Render Static Site usar npm test y publicar solo public/. El servidor Node anterior es opcional. El test de API usa dobles locales para Auth y almacenamiento.
+
+### Alternativa GitHub Pages
+En Settings → Pages selecciona Deploy from a branch, main y /docs. Las dos páginas en docs son copias del cliente. Tras modificar public ejecuta npm run pages y confirma ambos directorios juntos. Comprueba la URL de confirmación de correo en Supabase Auth antes del piloto.
