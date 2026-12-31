@@ -153,3 +153,14 @@ main:has(#actions:not([hidden])) .place,main:has(#actions:not([hidden])) .hint{d
 #actions.forces button[disabled]{cursor:not-allowed}
 #actions.forces .route{color:#fff1d5}
 @media(max-width:730px){.place:has(.arrival){max-height:44%}.place:has(.arrival) .vicinity{display:none}}
+#rail #drawer:not([hidden]){width:min(286px,88vw);padding:12px;background:linear-gradient(160deg,#183841,#0b1c25);box-shadow:0 16px 46px #04151ed9}
+#rail #drawer details{border:0;border-top:1px solid #c9dacf26;background:none;padding:0;margin:0}
+#rail #drawer summary{padding:15px 6px;color:#ede7d6;font-size:16px;cursor:pointer}
+#rail #drawer details[open]>summary,#rail #drawer small{color:#f1c981}
+#rail #drawer details button{padding:10px 20px;background:#081c245e;min-height:44px;color:#c3dadf}
+#rail #drawer details button:is(:hover,.on){background:#26535d;color:white}
+#actions label{display:block;margin:12px 0;color:#c7dadd}
+#actions label input{display:block;width:100%;font-size:16px}
+.place #fold{float:right;font-size:12px;color:#efd39b;padding:6px;min-height:34px;touch-action:none}
+.place.folded>:not(#fold,small,b){display:none!important}
+@media(min-width:731px){.place{right:16px;left:auto;bottom:16px}#mini{left:16px;right:auto}}

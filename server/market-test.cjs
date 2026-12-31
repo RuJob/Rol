@@ -1,0 +1,20 @@
+const e=require('./engine.cjs'),a=require('node:assert/strict')
+let s=e(null,null,'fresh',{size:15})
+const act=(i,x,y={})=>s=e(s,i,x,y),view=i=>e(s,i,'view',{}).market
+const lot={k:0,qty:20,price:45}
+for(const patch of [{k:3},{qty:-1},{price:0},{qty:0.5},{qty:601},{k:2,qty:300}])a.throws(()=>act(0,'listLot',{...lot,...patch}))
+act(0,'listLot',lot)
+a.equal(s.f[0].r[0],580)
+act(0,'market',{other:1})
+a.equal(view(1).length,0)
+act(1,'accept',{i:0})
+a.equal(view(1).length,1);a.equal(view(2).length,0)
+for(const [i,x] of [[2,'takeLot'],[1,'unlistLot'],[0,'takeLot']])a.throws(()=>act(i,x,{id:1}))
+act(1,'takeLot',{id:1})
+a.deepEqual(s.f.slice(0,2).map(f=>[f.r[0],f.r[3]]),[[580,1045],[620,955]])
+a.throws(()=>act(1,'takeLot',{id:1}))
+act(0,'listLot',lot);act(0,'unlistLot',{id:2});a.equal(s.f[0].r[0],580)
+const close=x=>e(x,null,'closeTurn',{turn:x.turn})
+const expected=close(s).f[0].r
+act(0,'listLot',lot);s=close(s);a.deepEqual(s.f[0].r,expected);a.equal(view(1).length,0)
+console.log('PASS market')
