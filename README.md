@@ -10,3 +10,6 @@ Node 22 o superior. Ejecutar npm test. En una base nueva aplicar schema.sql una 
 ## Historial y siguientes pasos
 0.6.3 integra invitaciones, selección exclusiva, órdenes privadas, control por revisión y proyección por jugador. Revisión de despliegue con validación de reinicios, aislamiento de sesión y consultas cada 15 segundos con página visible.
 0.6.4 prevista para mejorar controles de catálogos, gestión GM y sesiones. Pendientes piloto con cuentas reales, combate híbrido completo, eventos, simulaciones de balance y documentación final.
+
+### Publicación estática
+El cliente se conecta directamente a Auth y a la función de Supabase con URL y clave publicable. En Render Static Site usar npm test y publicar solo public/. El servidor Node anterior es opcional. El test de API usa dobles locales para Auth y almacenamiento.

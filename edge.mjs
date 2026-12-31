@@ -3,9 +3,10 @@ const url=Deno.env.get('SUPABASE_URL'),key=Deno.env.get('SUPABASE_SERVICE_ROLE_K
 async function db(path,method='GET',body){let r=await fetch(url+'/rest/v1/trywin_games'+path,{method,headers:{apikey:key,...(key.startsWith('eyJ')?{Authorization:'Bearer '+key}:{}),'Content-Type':'application/json',Prefer:'return=representation'},body:body===undefined?undefined:JSON.stringify(body)});if(!r.ok)throw Error('Error de persistencia');return r.json()}
 const uuid=v=>typeof v==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
 
-const send=(status,data)=>Response.json(data,{status,headers:{'Cache-Control':'no-store'}});
+const send=(status,data)=>Response.json(data,{status,headers:{'Cache-Control':'no-store','Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization,apikey,content-type','Access-Control-Allow-Methods':'GET, POST, OPTIONS'}});
 Deno.serve(async req=>{
 try{
+if(req.method==='OPTIONS')return send(200,{});
 if(req.method==='GET'){await db('?select=revision&limit=0');return send(200,{ready:true})}
 if(req.method!=='POST')return send(405,{});
 let token=req.headers.get('authorization');
