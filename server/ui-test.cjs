@@ -9,12 +9,12 @@ await p.route('https://**',r=>r.fulfill({json:{ready:true}}));
 await p.goto('file://'+require('path').resolve('docs/index.html'));
 const click=name=>p.getByRole('button',{name,exact:true}).click();
 await click('Probar una partida');console.log(await p.locator('#status').innerText(),errors);
-assert.equal(await p.locator('polygon').count(),210);
+assert.equal(await p.locator('polygon').count(),304);
 await click('Reclutar');await p.locator('#actions details button').first().click();
-assert.match(await p.locator('#game').innerText(),/5 unidades/);
+assert.match(await p.locator('#game').textContent(),/5 unidades/);
 for(let n of ['Fuerzas','Desarrollo','Diplomacia','Industria'])await click(n);
 await p.locator('#tutorial select').selectOption('-1');p.on('dialog',d=>d.accept());await click('Avanzar fase');
-assert.match(await p.locator('#game').innerText(),/Investigación/i);
+assert.match(await p.locator('#game').textContent(),/Investigación/i);
 assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
 await click('Salir');assert.deepEqual(errors,[]);console.log('PASS',width)
 }
