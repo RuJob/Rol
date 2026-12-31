@@ -1,4 +1,4 @@
-const $=id=>document.getElementById(id),names=['Helion','Meridian','Varkhan','Axiom','Zephyr','Verdantia','Nacre','Obsidiana','Ferrum','Solarys','Umbra','Concordia','Atlas','Horizon','Phoenix'];const cfg={url:'https://ucfnuymxwbcgfmhrsraa.supabase.co',pub:'sb_publishable_iIHzLVMeQlhj9GKJ2l_IuA_d1Ia13qW'};let token='',id='',userKey='',v,hex=30,busy=false;const esc=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));async function run(fn){try{$('status').textContent='';await fn();if(!$('status').textContent)$('status').textContent='Conectado';$('status').hidden=$('status').textContent==='Conectado'}catch(e){$('status').hidden=false;$('status').textContent=e.message}}async function login(signup){logout();await run(async()=>{sessionStorage.removeItem("twSession");let r=await fetch(cfg.url+'/auth/v1/'+(signup?'signup':'token?grant_type=password'),{method:'POST',headers:{apikey:cfg.pub,'Content-Type':'application/json'},body:JSON.stringify({email:$('email').value,password:$('password').value})});let d=await r.json();if(!r.ok)throw Error(d.msg||d.message||'Error de acceso');id=localStorage.getItem('twGame:'+d.user?.id)||'';userKey='twGame:'+d.user?.id;token=d.access_token||'';if(!token)throw Error('Confirma tu correo y después inicia sesión');$('password').value='';sessionStorage.twSession=JSON.stringify({token,userKey});lobby();if(id)await refresh()})}function logout(){overview=opened=false;$('rail').innerHTML='';$('actions').hidden=false;if(typeof window!=='undefined')window.onresize=null;demo=null;sessionStorage.removeItem('twSession');$('auth').hidden=false;$('lobby').hidden=true;$('invite').value='';token='';v=null;$('game').innerHTML=$('map').innerHTML=$('actions').innerHTML='';$('status').textContent='Sesión local cerrada'}async function api(action,extra={}){if(demo)return sandbox(action,extra);if(!token)throw Error('Inicia sesión');let session=token,gameId=id;let r=await fetch(cfg.url+'/functions/v1/trywin',{method:'POST',headers:{apikey:cfg.pub,Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({action,id,...extra})});let d=await r.json();if(session!==token||gameId!==id)throw Error('Sesión cambiada');if(r.status===401){logout();throw Error('Sesión vencida. Vuelve a entrar.')}if(!r.ok)throw Error(d.error||(action==='join'?'Código de invitación inválido o caducado':'Acceso rechazado'));return d}function rooms(){
+const $=id=>document.getElementById(id),names=['Helion','Meridian','Varkhan','Axiom','Zephyr','Verdantia','Nacre','Obsidiana','Ferrum','Solarys','Umbra','Concordia','Atlas','Horizon','Phoenix'];const cfg={url:'https://ucfnuymxwbcgfmhrsraa.supabase.co',pub:'sb_publishable_iIHzLVMeQlhj9GKJ2l_IuA_d1Ia13qW'};let token='',id='',userKey='',v,hex=30,busy=false;const esc=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));async function run(fn){try{$('status').textContent='';await fn();if(!$('status').textContent)$('status').textContent='Conectado';$('status').hidden=$('status').textContent==='Conectado'}catch(e){$('status').hidden=false;$('status').textContent=e.message}}async function login(signup){logout();await run(async()=>{sessionStorage.removeItem("twSession");let r=await fetch(cfg.url+'/auth/v1/'+(signup?'signup':'token?grant_type=password'),{method:'POST',headers:{apikey:cfg.pub,'Content-Type':'application/json'},body:JSON.stringify({email:$('email').value,password:$('password').value})});let d=await r.json();if(!r.ok)throw Error(d.msg||d.message||'Error de acceso');id=localStorage.getItem('twGame:'+d.user?.id)||'';userKey='twGame:'+d.user?.id;token=d.access_token||'';if(!token)throw Error('Confirma tu correo y después inicia sesión');$('password').value='';sessionStorage.twSession=JSON.stringify({token,userKey});lobby();if(id)await refresh()})}function logout(){resultNote='';overview=opened=false;$('rail').innerHTML='';$('actions').hidden=false;if(typeof window!=='undefined')window.onresize=null;demo=null;sessionStorage.removeItem('twSession');$('auth').hidden=false;$('lobby').hidden=true;$('invite').value='';token='';v=null;$('game').innerHTML=$('map').innerHTML=$('actions').innerHTML='';$('status').textContent='Sesión local cerrada'}async function api(action,extra={}){if(demo)return sandbox(action,extra);if(!token)throw Error('Inicia sesión');let session=token,gameId=id;let r=await fetch(cfg.url+'/functions/v1/trywin',{method:'POST',headers:{apikey:cfg.pub,Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({action,id,...extra})});let d=await r.json();if(session!==token||gameId!==id)throw Error('Sesión cambiada');if(r.status===401){logout();throw Error('Sesión vencida. Vuelve a entrar.')}if(!r.ok)throw Error(d.error||(action==='join'?'Código de invitación inválido o caducado':'Acceso rechazado'));return d}function rooms(){
  if(demo)return;
  overview=opened=false;v=null;id='';panel=0;unitChoice='';
  $('game').innerHTML=$('rail').innerHTML=$('actions').innerHTML=$('map').innerHTML='';
@@ -13,7 +13,7 @@ function lobby(){
  $('auth').hidden=true;$('lobby').hidden=false;$('online').hidden=!!demo;
  $('tutorial').innerHTML=demo?'PRÁCTICA · Sin guardar <select aria-label="Rol" onchange="switchRole(+this.value)">'+['GM',...names.slice(0,demo.f.length)].map((n,i)=>'<option value="'+(i-1)+'" '+((role??-1)===i-1?'selected':'')+'>'+n+'</option>').join('')+'</select>':(id?'<button onclick="rooms()">Salas</button>':localStorage.getItem(userKey)?'<button onclick="resumeGame()">Reanudar</button>':'');
 }
-async function switchRole(i){overview=false;opened=i<0;role=i<0?null:i;v=null;panel=0;lobby();await refresh()}
+async function switchRole(i){resultNote='';overview=false;opened=i<0;role=i<0?null:i;v=null;panel=0;lobby();await refresh()}
 async function practice(drill=false){
  rev=0;demo=simulate(null,null,'fresh',{size:drill?15:+$('demoSize').value||15});
  if(drill){
@@ -27,10 +27,50 @@ function sandbox(action,x){
  demo=simulate(demo,role,action,x.args);rev++;return {};
 }
 const button=(label,action,args={},disabled=false)=>'<button '+(disabled?'disabled':'')+' onclick="issueOrder(\''+action+'\','+esc(JSON.stringify(args))+')">'+esc(label)+'</button>';
-let overview=false,opened=false;
-function togglePanel(j){opened=j===undefined?!opened:!(opened&&panel===j);if(j!==undefined)panel=j;draw()}
+let overview=false,opened=false,resultNote='';
+function togglePanel(j){
+ if(j===2&&panel!==2&&v?.state&&v.actor!=null){
+  const here=v.state.f[v.actor].units.find(u=>u.hex===hex);
+  if(here)unitChoice=here.id
+ }
+ opened=j===undefined?!opened:!(opened&&panel===j);if(j!==undefined)panel=j;draw()}
 let unitChoice='',panX=0,panY=0,zoom=1.96,moved=false,layer=false;
-function focusHex(j){if(moved)return;overview=false;hex=j;panX=panY=0;draw()}
+function focusHex(j){
+ if(moved)return;resultNote="";
+ if(opened&&panel!==2&&panel!==6&&!v.gm)opened=false;
+ overview=false;hex=j;panX=panY=0;draw()
+}
+function startMarch(){
+ const list=v.state.f[v.actor].units;
+ const unit=list.find(u=>u.hex===hex)||list.find(u=>u.id===unitChoice)||list[0];
+ unitChoice=unit?.id||'';opened=true;panel=2;overview=false;draw()
+}
+async function demoOrders(){
+ if(!demo||busy||role===null||demo.phase>=6)return;resultNote='';
+ try{
+ let next=demo;
+ while(next.phase<6)next=simulate(next,null,'advance',{});
+ demo=next;rev++;await refresh()
+ }catch(e){$('status').hidden=false;$('status').textContent=e.message}
+}
+async function resolvePractice(){
+ if(!demo||busy||demo.phase!==6)return;
+ const unit=unitChoice;
+ const order=demo.orders.find(o=>o.ids.includes(unit));
+ await stepDemo();
+ if(demo.phase!==7)return;
+ const u=demo.f[role].units.find(x=>x.id===unit);
+ if(u){
+  hex=u.hex;
+  const remaining=demo.orders.find(o=>o.ids.includes(unit));
+  resultNote=!order?'Órdenes resueltas':order.attack?'Combate resuelto · consulta Partes de combate':remaining?'En marcha a #'+remaining.path.at(-1)+' · posición #'+hex+' · continúa en la próxima resolución':hex===order.path.at(-1)?'Llegada a #'+hex+' · '+order.ids.length+' uds. · La marcha no cambia el control.':'Ruta interrumpida en #'+hex
+ }
+ opened=false;overview=false;panX=panY=0;draw()
+}
+function flipMenu(){
+ const menu=$('drawer'),btn=$('menuKey');
+ menu.hidden=!menu.hidden;btn.setAttribute('aria-expanded',String(!menu.hidden))
+}
 function scaleBy(m){overview=false;zoom=Math.min(4,Math.max(.6,zoom*m));draw()}
 function phaseAdvice(s,gm){
  const tips=['','Revisa los recursos recibidos.','Consulta el mapa antes de invertir.','Toca una región propia y elige Industria o Reclutar.','Abre Desarrollo y pon nombre a tu investigación.','En Diplomacia, elige otra nación para negociar.','En Fuerzas, elige una unidad y toca su destino en el mapa.','Abre Fuerzas para leer los partes de combate.','Comprueba tus gastos antes del próximo turno.'];
@@ -39,7 +79,7 @@ function phaseAdvice(s,gm){
  return tips[s.phase]
 }
 async function stepDemo(){
- if(!demo||busy)return;
+ if(!demo||busy)return;resultNote='';
  try{demo=simulate(demo,null,'advance',{});rev++;await refresh()}catch(e){$('status').hidden=false;$('status').textContent=e.message}
 }
 function decoration(x,j){
@@ -106,27 +146,43 @@ function draw(){
  const advice='<div class="hint"><span>'+phaseAdvice(s,gm)+'</span>'+(demo&&!gm?'<button class="gold" onclick="stepDemo()">'+(s.phase===6?'Resolver':'Siguiente fase')+'</button>':'')+'</div>';
  const controls='<button onclick="focusHex('+(f?.capital??s.f[0].capital)+')">★ Capital</button><button onclick="overview=true;draw()">Mundo</button><button aria-label="Acercar" onclick="scaleBy(1.3)">＋</button><button aria-label="Alejar" onclick="scaleBy(.77)">−</button><button onclick="layer=!layer;draw()">'+(layer?'Político':'Relieve')+'</button><button onclick="focusHex(hex)">Centrar</button>';
  const focus=district?'<path d="'+outlines[hex]+'" stroke="#172628" stroke-width="3" fill="none"/>':'<path d="M'+verts.map(([x,y])=>[cx+x,cy+y].join(' ')).join('L')+'Z" stroke="#172628" stroke-width="3" fill="none"/>';
- $('map').innerHTML=(news&&!gm?'<button class="dispatch" onclick="togglePanel(5)">✉ '+(urgent?'Crisis':live&&!answered?'Decisión':'Boletín')+'</button>':'')+advice+'<div class="toolbar">'+controls+'</div><svg id="atlas" xmlns="http://www.w3.org/2000/svg" aria-label="Mapa de campaña"><defs><linearGradient id="slope" x2=".38" y2="1"><stop stop-color="#fffbce" stop-opacity=".19"/><stop offset="1" stop-color="#031b22" stop-opacity=".24"/></linearGradient></defs>'+bg+tiles+'<g pointer-events="none">'+edges.join('')+lines+focus+focus.replace('#172628','#ffe07e').replace('width="3"','width="1.8"')+labels.join('')+'</g></svg><div class="place"><small>REGIÓN '+hex+'　/　'+region+'</small><b>'+esc(h.name)+'</b>'+kind(h)+(h.port?' · Puerto':'')+(h.base?' · Base aérea':'')+(h.canal?' · Paso interoceánico':'')+'<div>'+h.build.map(([k,l])=>families[k]+' '+(l+1)).join(' · ')+'</div>'+provincePanel(s,h,neighbors,center)+'</div><svg id="mini" aria-label="Minimapa" viewBox="0 0 '+mw+' '+mh+'">'+bg+mini.join('')+'<rect id="lens" fill="#fff4bf22" stroke="#17292a" stroke-width="10"/><circle cx="'+cx+'" cy="'+cy+'" r="15" stroke="white" stroke-width="8" fill="#1d2727"/></svg>';
+ const localUnits=(gm?units:f.units).filter(u=>u.hex===hex);
+ const contacts=(s.contacts||[]).filter(u=>u.hex===hex).length;
+ const known=gm||h.owner===i,usedSpace=h.build.reduce((n,b)=>n+r.space[b[1]],0);
+ const summary=known?(h.build.length?h.build.map(([k,l])=>families[k]+' '+(l+1)).join(' · '):'Sin industrias'):h.owner!=null||h.rebel!=null?'Infraestructura reservada':'Sin industrias propias';
+ const sites=[h.port&&'Puerto',h.base&&'Base aérea',h.canal&&'Canal'].filter(Boolean);
+ const roster=new Map();
+ for(const u of localUnits){
+  const label=esc(catalog[u.c][1])+' · '+esc(u.group)+' · '+u.eo+'%'+(gm?' · '+names[u.nation]:'');
+  roster.set(label,(roster.get(label)||0)+1)
+ }
+ const localTitle='<small>#'+hex+' · '+esc(region)+' · '+kind(h)+'</small><b>'+esc(h.name)+'</b>';
+ const regionCard='<div class="place">'+(resultNote?'<div class="arrival">'+esc(resultNote)+'</div>':'')+localTitle+'<div class="inventory">'+esc(summary)+(sites.length?' · '+sites.join(' · '):'')+'</div><div class="regionActions"><button onclick="togglePanel(6)">Desglose · '+localUnits.length+' uds.</button>'+(!gm&&f.units.length?'<button class="gold" onclick="startMarch()">Mover tropas</button>':'')+'</div>'+provincePanel(s,h,neighbors,center)+'</div>';
+ const dossier='<h2>'+esc(h.name)+'</h2><p>#'+hex+' · '+esc(region)+' · '+kind(h)+' · '+(h.rebel!=null?'Rebelde':h.occupation!=null?'En ocupación':h.owner!=null?'Controlada':'Neutral')+'</p><section class="card"><strong>Infraestructura'+(known?' · '+usedSpace+'/6 espacios':'')+'</strong><p>'+(sites.join(' · ')||'Sin instalaciones de transporte')+'</p>'+(known&&h.build.length?h.build.map(([k,l])=>{const b=r.industry[k][l];return '<p>'+families[k]+' · nivel '+(l+1)+' · +'+b[2]+' '+resources[k]+' / −'+b[3]+' ENE</p>'}).join('')+'<small>Valores base por turno</small>':'<p>'+summary+'</p>')+'</section><section class="card"><strong>Guarnición · '+localUnits.length+'</strong>'+[...roster].map(([label,count])=>'<p>'+count+' × '+label+'</p>').join('')+(contacts?'<p>Contactos visibles · '+contacts+'</p>':'')+(localUnits.length||contacts?'':'<p>Sin unidades propias ni contactos visibles.</p>')+'</section>'+(!gm&&known?'<button onclick="togglePanel(0)">Construir</button><button onclick="togglePanel(1)">Reclutar aquí</button>':'')+(!gm&&localUnits.length?'<button onclick="startMarch()">Mover tropas</button>':'')+provincePanel(s,h,neighbors,center);
+ $('map').innerHTML=(news&&!gm?'<button class="dispatch" onclick="togglePanel(5)">✉ '+(urgent?'Crisis':live&&!answered?'Decisión':'Boletín')+'</button>':'')+advice+'<div class="toolbar">'+controls+'</div><svg id="atlas" xmlns="http://www.w3.org/2000/svg" aria-label="Mapa de campaña"><defs><linearGradient id="slope" x2=".38" y2="1"><stop stop-color="#fffbce" stop-opacity=".19"/><stop offset="1" stop-color="#031b22" stop-opacity=".24"/></linearGradient></defs>'+bg+tiles+'<g pointer-events="none">'+edges.join('')+lines+focus+focus.replace('#172628','#ffe07e').replace('width="3"','width="1.8"')+labels.join('')+'</g></svg>'+regionCard+'<svg id="mini" aria-label="Minimapa" viewBox="0 0 '+mw+' '+mh+'">'+bg+mini.join('')+'<rect id="lens" fill="#fff4bf22" stroke="#17292a" stroke-width="10"/><circle cx="'+cx+'" cy="'+cy+'" r="15" stroke="white" stroke-width="8" fill="#1d2727"/></svg>';
  const svg=$('atlas');let drag,ratio;
  function camera(){
  const width=svg.clientWidth||900,height=svg.clientHeight||600;
  ratio=overview?Math.max(mw/width,mh/height)*1.09:Math.min((width<720?270:570)/width,465/height)*1.55/zoom;
- const w=width*ratio,H=height*ratio,X=(overview?mw/2:cx+panX)-w/2,Y=(overview?mh/2:cy+panY)-H*(width<=730&&!overview?(opened&&panel===2?.22:.405):.5);
+ const w=width*ratio,H=height*ratio,X=(overview?mw/2:cx+panX)-w/2,Y=(overview?mh/2:cy+panY)-H*(width<=730&&!overview?(opened&&panel===2?.22:.39):.5);
  svg.setAttribute?.('viewBox',[X,Y,w,H].join(' '));
  Object.entries({x:X,y:Y,width:w,height:H}).forEach(([k,v])=>$('lens').setAttribute?.(k,v))
  }
  camera();if(typeof window!=='undefined')window.onresize=camera;
  $('mini').onclick=a=>{const b=$('mini').getBoundingClientRect();const X=(a.clientX-b.left)*mw/b.width,Y=(a.clientY-b.top)*mh/b.height;let best=0,min=Infinity;for(let j=0;j<s.h.length;j++){let [x,y]=center(j),d=Math.hypot(x-X,y-Y);if(d<min){min=d;best=j}}focusHex(best)};
- svg.onpointerdown=a=>{drag=[a.clientX,a.clientY,panX,panY];moved=false};
- svg.onpointermove=a=>{if(!drag||!a.buttons||overview)return;let dx=a.clientX-drag[0],dy=a.clientY-drag[1];if(Math.hypot(dx,dy)<5)return;moved=true;svg.setPointerCapture(a.pointerId);panX=Math.max(-cx,Math.min(mw-cx,drag[2]-dx*ratio));panY=Math.max(-cy,Math.min(mh-cy,drag[3]-dy*ratio));camera()};
- svg.onpointerup=svg.onpointercancel=()=>{drag=null;setTimeout(()=>moved=false,60)};
+ svg.onpointerdown=a=>{if(!$('drawer').hidden)flipMenu();drag=[a.clientX,a.clientY,panX,panY];moved=false};
+ svg.onpointermove=a=>{if(!drag||!a.buttons||overview)return;let dx=a.clientX-drag[0],dy=a.clientY-drag[1];if(Math.hypot(dx,dy)<(a.pointerType==='touch'?12:5))return;moved=true;svg.setPointerCapture(a.pointerId);panX=Math.max(-cx,Math.min(mw-cx,drag[2]-dx*ratio));panY=Math.max(-cy,Math.min(mh-cy,drag[3]-dy*ratio));camera()};
+ svg.onpointercancel=()=>{drag=null;moved=false};
+ // Selection runs once on click. Redrawing on pointerup can retarget the synthesized tap.
+ svg.onpointerup=()=>{drag=null;if(moved)setTimeout(()=>moved=false,240)};
  svg.onwheel=a=>{a.preventDefault();scaleBy(a.deltaY<0?1.12:.89)};
  const reports='<details><summary>Partes de combate · '+(s.battles||[]).length+'</summary>'+(s.battles||[]).map(b=>'<p><button onclick="focusHex('+b.hex+')">T'+b.turn+' · #'+b.hex+'</button> '+esc(b.text)+'</p>').join('')+'</details>';
  let out=$('actions');out.hidden=!opened;out.className=!gm&&panel===2?'forces':'';out.scrollTop=0;
  const tabs=gm?['Consola GM']:['Industria','Reclutar','Fuerzas','Desarrollo','Diplomacia'];
  const icons=gm?['M4 19h16M5 16V9l4 3 3-8 3 8 4-3v7Z']:['M3 20V9l6 4V9l6 4V4h4l2 16ZM7 17h2m3 0h2','M12 3v18M3 12h18M4 4h16v16H4Z','M4 4l8 5 8-5v6l-8 5-8-5ZM4 15l8 5 8-5','M9 3h6m-5 1v6L4 20h16l-6-10V4M8 15h8','M12 2a10 10 0 1 0 .01 0ZM2 12h20M12 2Q3 12 12 22Q21 12 12 2'];
- $('rail').innerHTML=tabs.map((n,j)=>'<button class="'+(opened&&(gm||j===panel)?'on':'')+'" onclick="togglePanel('+(gm?'':j)+')"><svg viewBox="0 0 24 24"><path d="'+icons[j]+'"/></svg>'+n+'</button>').join('');
+ $('rail').innerHTML='<button id="menuKey" aria-expanded="false" aria-controls="drawer" onclick="flipMenu()">☰ Menú</button><div id="drawer" hidden><small>MANDO NACIONAL</small>'+tabs.map((n,j)=>'<button class="'+(opened&&(gm||j===panel)?'on':'')+'" onclick="togglePanel('+(gm?0:j)+')"><svg viewBox="0 0 24 24"><path d="'+icons[j]+'"/></svg>'+n+'</button>').join('')+'<button onclick="togglePanel(6)">Región #'+hex+'</button></div>';
  const close='<button class="close" aria-label="Cerrar panel" onclick="togglePanel()">×</button>';
+ if(panel===6){out.innerHTML=close+dossier;return}
  if(gm){
  const pending=s.f.flatMap((f,faction)=>f.research.map((x,project)=>x.status?'':'<p>'+names[faction]+' · '+esc(x.n)+' · Calidad '+x.q+'</p>'+button('Aprobar','review',{faction,project,approve:true})+button('Rechazar','review',{faction,project,approve:false}))).filter(Boolean);
  out.innerHTML=close+'<h2>Consola del GM</h2><details><summary>Proyectos pendientes · '+pending.length+'</summary>'+pending.join('')+'</details>'+news+(demo?'Cambia el rol para dar órdenes de jugador.':'<details><summary>Invitación privada</summary>'+esc(v.invite)+'</details>')+'<p>'+v.taken.filter(x=>x>=0).length+' naciones asignadas · '+s.orders.length+(s.orders.length===1?' orden':' órdenes')+'</p><button class="gold" onclick="if(confirm(\'¿Avanzar a '+phases[s.phase%8+1]+'?\'))issueOrder(\'advance\')">Avanzar fase</button>'+reports+'<details open><summary>Situación nacional</summary>'+s.f.map((a,j)=>'<p><button onclick="focusHex('+a.capital+')">'+names[j]+'</button> '+(v.taken.includes(j)?'Asignada':'Libre')+' · NT '+a.nt+' · '+a.units.length+' uds.<br>'+a.r.join(' / ')+'</p>').join('')+'</details><details><summary>Órdenes</summary>'+s.orders.map(o=>names[o.nation]+' · '+(o.attack?'Asalto':'Marcha')+' · '+o.path.join(' → ')).join('<br>')+'</details><details><summary>Bitácora</summary>'+s.log.slice(0,40).map(esc).join('<br>')+'</details>';return
@@ -156,9 +212,11 @@ function draw(){
  unitChoice=a.id;
  const group=r.members(i,a.id),d=r.domain(a),path=r.route(i,d,a.hex,hex),pm=Math.min(...group.map(u=>r.mp(u,i)));
  const total=path?.reduce((sum,j)=>sum+r.cost(s.h[j],d),0);
- const problem=group.some(u=>s.orders.some(o=>o.ids.includes(u.id)))?'Orden pendiente':group.some(u=>u.eo<20)?'Estado insuficiente':a.hex===hex?'Toca el destino en el mapa':!path?'Sin ruta de marcha':d==='air'&&(!h.base||h.owner!==i||total>pm)?'Elige una base propia al alcance':'';
- const preview='<div class="route">#'+a.hex+' → #'+hex+' · '+kind(h)+'<br>'+(problem||total+' PM · '+Math.ceil(total/pm)+(total<=pm?' turno':' turnos')+' · '+[a.hex,...path].join(' → '))+'</div>';
- content='<h2>Estado mayor</h2><select id="unit" aria-label="Unidad" onchange="unitChoice=this.value;draw()">'+f.units.map(u=>'<option '+(u===a?'selected':'')+' value="'+esc(u.id)+'">'+esc(catalog[u.c][1])+' · #'+u.hex+' · '+esc(u.id)+'</option>').join('')+'</select><button onclick="focusHex('+a.hex+')">◎ Localizar</button><strong>'+esc(a.group)+' · '+group.length+' uds.</strong><p>Estado '+a.eo+'% · '+Math.min(...group.map(u=>r.mp(u,i)))+' PM · '+(r.supplied(i,a)?'Abastecida':'Aislada')+'</p><p>'+[...a.gear.map(j=>gear[j][0]),...a.mods.map(j=>mods[j][0])].map(esc).join(' · ')+'</p>'+preview+button('Marchar','move',{unit:a.id,hex},s.phase!==6||!!problem)+button('Asaltar','assault',{unit:a.id,hex},s.phase!==6||d!=='land'||!neighbors.includes(a.hex)||h.terrain==='Mar'||(h.owner??h.occupation)==null||(h.owner??h.occupation)===i||group.some(u=>u.eo<40||s.orders.some(o=>o.ids.includes(u.id)))||s.treaties.some(t=>t.status==='Aceptado'&&[t.a,t.b].includes(h.owner??h.occupation)))+button('Explorar','explore',{hex},s.phase!==6||h.explored.includes(i)||!f.units.some(u=>u.hex===hex&&u.eo>=20&&/^(ESP-01|ESP-08|NAC-14|TER-01|AER-01)$/.test(catalog[u.c][0])))+button('Ocupar','occupy',{hex},s.phase!==6||h.rebel!=null||h.owner!==null||h.occupation!==null||h.terrain==='Mar'||!f.units.some(u=>u.hex===hex&&u.eo>=40&&catalog[u.c][0].startsWith('CON')))+'<p>Explorar requiere un explorador presente. Ocupar requiere una compañía en tierra neutral.</p><p>Ruta verde · borrador. Amarilla · registrada.</p><p>Fase 6 · Elige una unidad, después toca la región de destino. El asalto exige frontera terrestre rival sin pacto.</p>'+s.orders.map(o=>'<p>'+(o.attack?'Asalto':'Marcha')+' · '+o.ids.length+' uds. '+(o.paid?' · '+o.paid+' PM invertidos ':'')+' → '+o.path.join(' → ')+(s.phase===6?button('Retirar esta orden','cancelOne',{unit:o.ids[0]}):'')+'</p>').join('')+'<details><summary>Organización · fase 3</summary><input id="group" placeholder="Agrupación"><button '+(!admin?'disabled':'')+' onclick="issueOrder(\'group\',{unit:unitChoice,group:$(\'group\').value})">Agrupar</button></details>'+[gear,mods].map((list,m)=>'<details><summary>'+(m?'Módulos':'Equipo')+' · precio base</summary>'+(m?'Espacios del vehículo · '+(r.slots[catalog[a.c][0]]||0):'Infantería y especialistas · máximo 2 familias')+list.map((x,j)=>button(x[0]+' · NT '+x[1]+' · '+x[3]+' MAT / '+x[4]+' CRE','install',{unit:a.id,hex,i:j,mod:!!m},!admin||!own||hex!==a.hex||x[1]>f.nt||(m?!r.slots[catalog[a.c][0]]||a.mods.includes(j):! /^(CON|ESP)/.test(catalog[a.c][0])||a.gear.length>=2||a.gear.some(k=>gear[k][2]===x[2])))).join('')+'</details>').join('')
+ const problem=group.some(u=>s.orders.some(o=>o.ids.includes(u.id)))?'Orden pendiente':group.some(u=>u.eo<20)?'Estado insuficiente':a.hex===hex?'Toca el destino en el mapa':!path?(d==='land'&&h.terrain==='Mar'?'Las tropas terrestres no cruzan agua':h.rebel!=null?'Provincia rebelde · sin paso':'Sin ruta de marcha · revisa fronteras y permisos'):d==='air'&&(!h.base||h.owner!==i||total>pm)?'Elige una base propia al alcance':'';
+ const pendingOrder=s.orders.find(o=>o.ids.includes(a.id));
+ const phaseControl=s.phase===6?(demo&&s.orders.length?'<button class="gold resolveNow" onclick="resolvePractice()">Resolver órdenes</button>':''):demo&&s.phase<6?'<div class="shortcut"><button class="gold" onclick="demoOrders()">Ir a órdenes</button><span>Práctica · termina las fases '+s.phase+' a 5 sin más acciones. Las decisiones pendientes caducan.</span></div>':'<p class="notice">Marchas en fase 6. '+(demo?'Cierra este panel y avanza hasta el próximo turno.':'El GM controla el cambio de fase.')+'</p>';
+ const preview='<div class="route">#'+a.hex+' → #'+hex+' · '+kind(h)+(h.build.length?' · '+h.build.length+' industrias':'')+'<br>'+(pendingOrder?'Registrada · '+pendingOrder.path.join(' → '):problem||total+' PM · '+Math.ceil(total/pm)+(total<=pm?' turno':' turnos')+' · '+[a.hex,...path].join(' → '))+'</div>';
+ content='<h2>Estado mayor</h2>'+phaseControl+'<select id="unit" aria-label="Unidad" onchange="unitChoice=this.value;draw()">'+f.units.map(u=>'<option '+(u===a?'selected':'')+' value="'+esc(u.id)+'">'+esc(catalog[u.c][1])+' · #'+u.hex+' · '+esc(u.id)+'</option>').join('')+'</select><button onclick="focusHex('+a.hex+')">◎ Localizar</button><strong>'+esc(a.group)+' · '+group.length+' uds.</strong><p>Estado '+a.eo+'% · '+Math.min(...group.map(u=>r.mp(u,i)))+' PM · '+(r.supplied(i,a)?'Abastecida':'Aislada')+'</p><p>'+[...a.gear.map(j=>gear[j][0]),...a.mods.map(j=>mods[j][0])].map(esc).join(' · ')+'</p>'+preview+button('Marchar','move',{unit:a.id,hex},s.phase!==6||!!problem)+button('Asaltar','assault',{unit:a.id,hex},s.phase!==6||d!=='land'||!neighbors.includes(a.hex)||h.terrain==='Mar'||(h.owner??h.occupation)==null||(h.owner??h.occupation)===i||group.some(u=>u.eo<40||s.orders.some(o=>o.ids.includes(u.id)))||s.treaties.some(t=>t.status==='Aceptado'&&[t.a,t.b].includes(h.owner??h.occupation)))+button('Explorar','explore',{hex},s.phase!==6||h.explored.includes(i)||!f.units.some(u=>u.hex===hex&&u.eo>=20&&/^(ESP-01|ESP-08|NAC-14|TER-01|AER-01)$/.test(catalog[u.c][0])))+button('Ocupar','occupy',{hex},s.phase!==6||h.rebel!=null||h.owner!==null||h.occupation!==null||h.terrain==='Mar'||!f.units.some(u=>u.hex===hex&&u.eo>=40&&catalog[u.c][0].startsWith('CON')))+'<details><summary>Cómo mover y ocupar</summary><p>Marchar registra la ruta. Resolver ejecuta los movimientos. Para anexionar, ocupa con una compañía y abre Industria en el próximo turno.</p><p>Explorar requiere un explorador presente. Ocupar requiere una compañía en tierra neutral.</p><p>Ruta verde · borrador. Amarilla · registrada.</p><p>Fase 6 · Elige una unidad, después toca la región de destino. El asalto exige frontera terrestre rival sin pacto.</p></details>'+s.orders.map(o=>'<p>'+(o.attack?'Asalto':'Marcha')+' · '+o.ids.length+' uds. '+(o.paid?' · '+o.paid+' PM invertidos ':'')+' → '+o.path.join(' → ')+(s.phase===6?button('Retirar esta orden','cancelOne',{unit:o.ids[0]}):'')+'</p>').join('')+'<details><summary>Organización · fase 3</summary><input id="group" placeholder="Agrupación"><button '+(!admin?'disabled':'')+' onclick="issueOrder(\'group\',{unit:unitChoice,group:$(\'group\').value})">Agrupar</button></details>'+[gear,mods].map((list,m)=>'<details><summary>'+(m?'Módulos':'Equipo')+' · precio base</summary>'+(m?'Espacios del vehículo · '+(r.slots[catalog[a.c][0]]||0):'Infantería y especialistas · máximo 2 familias')+list.map((x,j)=>button(x[0]+' · NT '+x[1]+' · '+x[3]+' MAT / '+x[4]+' CRE','install',{unit:a.id,hex,i:j,mod:!!m},!admin||!own||hex!==a.hex||x[1]>f.nt||(m?!r.slots[catalog[a.c][0]]||a.mods.includes(j):! /^(CON|ESP)/.test(catalog[a.c][0])||a.gear.length>=2||a.gear.some(k=>gear[k][2]===x[2])))).join('')+'</details>').join('')
  }else content='<h2>Estado mayor</h2><p>Sin unidades disponibles. Selecciona una región propia y abre Reclutar en fase 3.</p>';
  }
  if(panel===3){

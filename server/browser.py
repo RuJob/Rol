@@ -16,6 +16,7 @@ with sync_playwright() as p:
    if t.locator('#status').is_visible(): assert not t.locator('#status').inner_text(),t.locator('#status').inner_text()
    assert t.evaluate('document.body.scrollWidth<=innerWidth')
   def tap(s):
+   if s in ['Industria','Reclutar','Fuerzas','Desarrollo','Diplomacia','Consola GM'] and not t.locator('#drawer').is_visible(): t.locator('#menuKey').tap()
    t.get_by_role('button',name=s,exact=True).first.tap()
    check()
   def summary(s):t.locator('summary').filter(has_text=s).first.tap()

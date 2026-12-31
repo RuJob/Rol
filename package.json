@@ -1,6 +1,6 @@
 {
-  "name": "trywin-alpha-080",
-  "version": "0.8.0",
+  "name": "trywin-alpha-081",
+  "version": "0.8.1",
   "private": true,
   "scripts": {
     "start": "node server.cjs",
