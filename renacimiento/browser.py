@@ -27,7 +27,12 @@ with sync_playwright() as p:
   tap('Consultar a ASTRA · IA local')
   t.wait_for_function("document.querySelector('#astra').textContent.includes('7/10')")
   assert '7/10' in t.locator('#astra').inner_text() and not t.locator('#astra b').count()
+  t.get_by_text('Ensayar consulta a Astra').tap()
+  t.get_by_label('Propuesta JSON').fill('{"grades":{"0":9,"1":3},"reason":"Dictamen de prueba","bulletin":"Provisional","finish":true}')
+  tap('Usar como borrador')
+  assert t.locator('#applyBattle').count()==1 and t.evaluate('demo.fronts.length')==1
   t.get_by_label('Evaluación de Meridian').fill('10')
+  assert not t.locator('#applyBattle').count()
   t.get_by_label('Evaluación de Helion').fill('0')
   t.get_by_label('Justificación del GM · privada').fill('Evaluación privada del GM')
   t.get_by_label('Crónica pública opcional').fill('Cae el telón')

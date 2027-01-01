@@ -157,6 +157,11 @@ function archive(b,result){
  s.fronts=s.fronts.filter(x=>x.id!==b.id)
  note(summary)
 }
+function brief(b){
+ const h=s.h[b.hex]
+ return {id:b.id,turn:s.turn,round:b.round,hex:b.hex,terrain:h.terrain,defender:b.defender,capital:s.f[b.defender].capital===b.hex,
+ sides:battlefield(b).map((x,j)=>({...x,name:names[x.i],order:b.orders[x.i],units:unitsOf(b.sides[j]).map(u=>({unit:catalog[u.c][1],eo:u.eo,supplied:supplied(x.i,u),gear:u.gear.map(k=>gear[k][0]),modules:u.mods.map(k=>mods[k][0])}))}))}
+}
 function frontAction(){
  const b=s.fronts?.find(x=>x.id===args.id)
  if(!b||b.round!==args.round)throw Error('La ronda ya cambió')
@@ -169,6 +174,12 @@ function frontAction(){
   return s
  }
  if(actor!==null)throw Error('Solo el GM puede arbitrar')
+ if(action==='requestVerdict'){
+  if(!args.code||b.review||b.sides.some(x=>!b.orders[x.i]))throw Error('Comprueba las órdenes y la solicitud pendiente')
+  b.review={code:args.code,brief:brief(b)}
+  return s
+ }
+ if(action==='discardVerdict'){delete b.review;return s}
  const outcome=decide(b)
  if(action==='previewBattle')return outcome
  const reason=typeof args.reason==='string'?args.reason.trim():''
@@ -178,7 +189,7 @@ function frontAction(){
  if((h.owner??h.occupation)!==b.defender)throw Error('Ha cambiado el control de la región')
  const bulletin=typeof args.bulletin==='string'?args.bulletin.trim():''
  if(bulletin.length>450)throw Error('Máximo 450 caracteres para la crónica')
- const entry={bulletin,id:b.id,hex:b.hex,round:b.round,turn:s.turn,orders:b.orders,reason,...outcome}
+ const entry={advice:b.review?.proposal,bulletin,id:b.id,hex:b.hex,round:b.round,turn:s.turn,orders:b.orders,reason,...outcome}
  ;(s.arbitration??=[]).unshift(entry)
  for(const side of b.sides){
   const team=unitsOf(side)
@@ -203,7 +214,7 @@ function frontAction(){
    ;(s.publicReports??=[]).unshift({turn:s.turn,hex:b.hex,text:'C'+b.id+' · R'+b.round+' · '+bulletin})
    s.publicReports.length=Math.min(60,s.publicReports.length)
   }
-  b.round++;b.orders={}
+  delete b.review;b.round++;b.orders={}
  }
  return s
 }
@@ -361,6 +372,7 @@ function settle(){
  s.treaties=s.treaties.filter(t=>t.kind!=='sale');
  delete s.drill;
  note('Turno cerrado · movimientos, conflictos y liquidación');
+ for(const b of s.fronts||[])delete b.review
  s.turn++;
 }
 function closeTurn(){
@@ -391,10 +403,11 @@ if(action==='profiles'&&!state)return names.map((name,j)=>({name,passive:passive
 if(action==='fresh'){if(args.narrative===true)s.fronts=[];if(state||actor!==null)throw Error('Inicio reservado');publishNews();return s;}
 if(action==='view'){let v=structuredClone(s);if(actor===null)return v;
  delete v.arbitration
+ for(const b of v.fronts||[])delete b.review
  if(v.fronts)v.fronts=v.fronts.filter(b=>b.sides.some(x=>x.i===actor)).map(b=>({...b,sides:b.sides.map(x=>x.i===actor?x:{i:x.i}),orders:b.orders[actor]?{[actor]:b.orders[actor]}:{}}))
  v.market=(s.market||[]).filter(o=>canShop(actor,o.seller));v.f=v.f.map((f,i)=>i===actor?f:{name:f.name,inactive:f.inactive,capital:f.capital,units:[],r:[0,0,0,0],nt:1,research:[]});v.h=v.h.map(h=>({...h,build:h.owner===actor?h.build:[],explored:h.explored.filter(i=>i===actor)}));v.orders=v.orders.filter(o=>o.nation===actor);v.treaties=v.treaties.flatMap((t,i)=>t.a===actor||t.b===actor?[{...t,index:i}]:[]);v.log=[];v.battles=(s.battles||[]).filter(b=>b.participants.includes(actor));v.contacts=s.f.flatMap((f,i)=>i===actor?[]:f.units.filter(a=>visible(actor,a.hex)).map(a=>({hex:a.hex,nation:i})));return v;}
 const integer=(v,min,max)=>{if(!Number.isInteger(v)||v<min||v>max)throw Error('Argumento inválido');return v};
-if(['strategy','judgeBattle','previewBattle'].includes(action))return frontAction();
+if(['strategy','judgeBattle','previewBattle','requestVerdict','discardVerdict'].includes(action))return frontAction();
 if(action==='review'){
  if(actor!==null)throw Error('Solo GM');
  const f=s.f[integer(args.faction,0,s.f.length-1)],x=f.research[integer(args.project,0,f.research.length-1)];

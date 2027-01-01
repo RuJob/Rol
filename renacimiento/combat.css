@@ -12,3 +12,8 @@ main:has(#actions:not([hidden])) .warNotice{display:none}
 .war .card{margin:13px 0}
 .war #astra,.war #verdict{color:#f2d297;overflow-wrap:anywhere}
 #auth .cover button.gold{font-weight:bold}
+#actions .war label{display:block;margin:14px 0;font-size:15px}
+#actions .war input[type=number]{width:100%;box-sizing:border-box;min-height:44px;font-size:16px}
+.war blockquote{max-height:26dvh;overflow:auto}
+.war #verdict:not(:empty){padding:10px;border:1px solid #d3ab6b;margin-top:12px;border-radius:10px}
+#actions .war{padding-bottom:calc(48px + env(safe-area-inset-bottom));overflow-wrap:anywhere}

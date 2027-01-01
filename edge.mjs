@@ -59,7 +59,7 @@ if(b.action==='start'){
  if(g.state.waiting===false||Object.values(g.members).filter(x=>x>=0).length>=(g.state.slots||g.state.f.length))return send(409,{error:'Selección cerrada'});
  if(gm||actor!==-1||!Number.isInteger(b.nation)||b.nation<0||b.nation>=g.state.f.length||Object.values(g.members).includes(b.nation))return send(403,{error:'Nación no disponible'});
 patch.members={...g.members,[uid]:b.nation}}else{if(g.state.waiting)return send(409,{error:'El GM todavía no ha iniciado la partida'});if(actor===-1)return send(403,{});
-patch.state=engine(g.state,actor,b.action,b.args||{})}let rows=await db('?id=eq.'+g.id+'&revision=eq.'+g.revision,'PATCH',patch);
+patch.state=engine(g.state,actor,b.action,b.action==='requestVerdict'?{...b.args,code:crypto.randomUUID()}:b.args||{})}let rows=await db('?id=eq.'+g.id+'&revision=eq.'+g.revision,'PATCH',patch);
 return send(rows.length?200:409,rows.length?{ok:true}:{error:'Conflicto de versión, actualiza'})
 }catch(e){return send(400,{error:e instanceof TypeError?'Solicitud inválida':String(e.message).slice(0,160)})}
 });

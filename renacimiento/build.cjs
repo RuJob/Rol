@@ -6,10 +6,10 @@ const write=(p,s)=>fs.writeFileSync(out+p,s)
 const inject=(s,a,b)=>{if(!s.includes(a))throw Error('Integration point missing: '+a);return s.replace(a,b)}
 let src=read('server/engine.cjs').replace('module.exports=','const simulate=')
 const exportLine=read('generate.cjs').match(/if\(action==='report'\)return \{[^}]+\};/)[0]
-write('sim.js',inject(src,"if(action==='fresh'){",exportLine.replace('available,','battlefield,available,')+"if(action==='fresh'){"))
+write('sim.js',inject(src,"if(action==='fresh'){",exportLine.replace('available,','brief,battlefield,available,')+"if(action==='fresh'){"))
 const page=read('public/index.html')
- .replaceAll('v=093','v=r101').replace('src="atlas','src="../atlas').replace('src="provinces','src="../provinces')
- .replace('ALPHA 0.9.3','RENACIMIENTO · COMBATE 01').replace('La Era de las<br>Soberanías','Sala de<br>combate')
+ .replaceAll('v=093','v=r102').replace('src="atlas','src="../atlas').replace('src="provinces','src="../provinces')
+ .replace('ALPHA 0.9.3','RENACIMIENTO · COMBATE 02').replace('La Era de las<br>Soberanías','Sala de<br>combate')
  .replace(/<\/h1><p>.*?<\/p>/,'</h1><p>Dos naciones disputan una provincia. Escribe una estrategia por bando y revisa el resultado como GM. El ejercicio es privado, sin cuenta y sin guardado.</p><button class="gold" onclick="practice(true)">Ensayar una batalla</button>')
  .replace('<button onclick="practice(true)">Ejercicio de combate</button>','')
  .replace('class="gold" onclick="practice()"','onclick="practice()"')
