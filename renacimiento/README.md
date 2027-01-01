@@ -1,4 +1,4 @@
-# TRYWIN Renacimiento · Combate 01
+# TRYWIN Renacimiento · Combate 03
 
 [Ensayar en el navegador](https://rujob.github.io/Rol/renacimiento/)
 
@@ -35,3 +35,9 @@ python renacimiento/browser.py /ruta/a/chromium
 ```
 
 El generador escribe exclusivamente en docs/renacimiento. Se sirve con GitHub Pages. El servidor compartido usa edge.mjs y server/engine.cjs mediante bundle.cjs. Los ensayos de autenticación y persistencia emplean dobles locales de los servicios.
+
+## Revisión de dictámenes
+
+El GM ve el estado de cada combate y puede solicitar el dictamen una vez recibidas las órdenes. Copia la consulta en el chat privado del proyecto, revisa la respuesta en la sala y decide si usar el borrador. Las notas se conservan al cambiar de expediente en la misma pestaña y turno. El cierre del turno invalida las consultas. El modelo local opcional también permite cargar sus notas. El GM revisa el texto público y confirma los cambios.
+
+Para WebKit con Playwright ejecuta `python renacimiento/browser.py webkit`. Las pruebas simulan el proveedor de identidad, el envío de invitaciones y el modelo local. No requieren cuentas reales.

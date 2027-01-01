@@ -197,3 +197,8 @@ main:has(#actions:not([hidden])) .warNotice{display:none}
 .war blockquote{max-height:26dvh;overflow:auto}
 .war #verdict:not(:empty){padding:10px;border:1px solid #d3ab6b;margin-top:12px;border-radius:10px}
 #actions .war{padding-bottom:calc(48px + env(safe-area-inset-bottom));overflow-wrap:anywhere}
+.warTabs{display:flex;gap:8px;overflow-x:auto;padding:10px 0;scroll-snap-type:x proximity}
+.warTabs button{flex:0 0 auto;width:auto;scroll-snap-align:start}
+.warTabs [aria-pressed=true]{border-color:#efc281;color:#ffdea5;background:#253f46}
+.war details summary{padding:10px 0;cursor:pointer}
+.war textarea[readonly]{font-size:16px;min-height:105px}

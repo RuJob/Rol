@@ -8,8 +8,8 @@ let src=read('server/engine.cjs').replace('module.exports=','const simulate=')
 const exportLine=read('generate.cjs').match(/if\(action==='report'\)return \{[^}]+\};/)[0]
 write('sim.js',inject(src,"if(action==='fresh'){",exportLine.replace('available,','brief,battlefield,available,')+"if(action==='fresh'){"))
 const page=read('public/index.html')
- .replaceAll('v=093','v=r102').replace('src="atlas','src="../atlas').replace('src="provinces','src="../provinces')
- .replace('ALPHA 0.9.3','RENACIMIENTO · COMBATE 02').replace('La Era de las<br>Soberanías','Sala de<br>combate')
+ .replaceAll('v=093','v=r103').replace('src="atlas','src="../atlas').replace('src="provinces','src="../provinces')
+ .replace('ALPHA 0.9.3','RENACIMIENTO · COMBATE 03').replace('La Era de las<br>Soberanías','Sala de<br>combate')
  .replace(/<\/h1><p>.*?<\/p>/,'</h1><p>Dos naciones disputan una provincia. Escribe una estrategia por bando y revisa el resultado como GM. El ejercicio es privado, sin cuenta y sin guardado.</p><button class="gold" onclick="practice(true)">Ensayar una batalla</button>')
  .replace('<button onclick="practice(true)">Ejercicio de combate</button>','')
  .replace('class="gold" onclick="practice()"','onclick="practice()"')
@@ -17,8 +17,8 @@ write('index.html',page)
 write('style.css',read('public/style.css')+'\n'+read('renacimiento/combat.css'))
 let client=read('public/client.js').replaceAll('twGame:','twCombat:').replaceAll('twInvite','twCombatInvite').replaceAll('twSession','twCombatSession')
  .replace("https://rujob.github.io/Rol/","https://rujob.github.io/Rol/renacimiento/")
- .replace('encodeURIComponent(gameURL)','encodeURIComponent("https://rujob.github.io/Rol/")')
 for(const [a,b] of [
+ ["+' Las decisiones sin responder caducan.'", "+' Las decisiones sin responder caducan.'+reviewWarning(s)"],
  ['function logout(){','function logout(){drafts.clear();'],
  ['{action,id,...extra}','{action,id,...extra,narrative:true}'],
  ['{size:drill?', '{narrative:true,size:drill?'],

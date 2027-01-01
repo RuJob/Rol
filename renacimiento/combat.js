@@ -4,9 +4,11 @@ function draftKey(b){return [userKey,id,fieldId(b)].join('/')}
 function rememberOrder(el){drafts.set(draftKey(currentBattle()),el.value)}
 function showBattle(id){
  const b=v.state.fronts.find(x=>x.id===id)||v.state.fronts[0]
+ saveCombatDraft()
  frontId=b?.id
  if(b){hex=b.hex;panX=panY=0;overview=false}
  panel=17;opened=true;draw()
+ $('actions').scrollTop=0
 }
 async function practiceSide(i,id){
  await switchRole(i)
@@ -28,8 +30,8 @@ function forceList(s,r,side){
 function combatPanel(s,i,r,gm){
  const fronts=s.fronts||[],b=fronts.find(x=>x.id===frontId)||fronts[0]
  const log=gm?s.arbitration||[]:s.f[i].combatLog||[]
- let html='<div class="war" oninput="this.querySelector(&quot;#verdict&quot;)?.replaceChildren()"><small>TRYWIN　 /　 '+(gm?'ARBITRAJE PRIVADO':'ÓRDENES PRIVADAS')+'</small>'
- if(fronts.length>1)html+='<div class="warTabs">'+fronts.map(x=>'<button onclick="showBattle('+x.id+')">C'+x.id+' · #'+x.hex+'</button>').join('')+'</div>'
+ let html='<div class="war" oninput="saveCombatDraft();this.querySelector(&quot;#verdict&quot;)?.replaceChildren()"><small>TRYWIN　 /　 '+(gm?'ARBITRAJE PRIVADO':'ÓRDENES PRIVADAS')+'</small>'
+ if(gm||fronts.length>1)html+='<div class="warTabs">'+fronts.map(x=>'<button aria-pressed="'+(x===b)+'" onclick="showBattle('+x.id+')">C'+x.id+' · #'+x.hex+' · '+battleStatus(x,gm,i)+'</button>').join('')+'</div>'
  if(b){
   const h=s.h[b.hex],key=fieldId(b),own=b.orders[i]
   const forces=gm?r.battlefield(b):[]
@@ -58,6 +60,7 @@ function combatPanel(s,i,r,gm){
   }
  }else html+='<h2>Combates</h2><p>No hay batallas pendientes.</p>'
  html+='<h3>'+(gm?'Actas del GM':'Tus resultados')+'</h3>'+log.map(x=>'<details><summary>C'+x.id+' · R'+x.round+' · '+esc(x.result)+'</summary>'+(gm?(x.advice?'<details><summary>Dictamen recibido</summary><p>'+esc(x.advice.reason)+'</p></details>':'')+'<p>'+esc(x.reason)+'</p>'+x.scores.map(y=>'<p>'+names[y.i]+' · '+y.grade+'/10 · '+y.score+' de fuerza</p><blockquote>'+esc(x.orders[y.i]?.text||'Ausente')+'</blockquote>').join(''):'<p>'+x.grade+'/10 · −'+x.loss+' de estado por unidad</p><blockquote>'+esc(x.order?.text||'Ausencia')+'</blockquote>')+'</details>').join('')
+ if(b&&gm)queueMicrotask(()=>restoreCombatDraft(b))
  return html+'<h3>Boletín público</h3>'+(s.publicReports||[]).map(x=>'<p>T'+x.turn+' · '+esc(x.text)+'</p>').join('')+'</div>'
 }
 function currentBattle(){return v.state.fronts.find(x=>x.id===frontId)||v.state.fronts[0]}
@@ -79,12 +82,15 @@ function judgePreview(){
  const el=$('verdict'),b=currentBattle()
  try{
   const input=verdictInput(b),rev=v.revision
+  if(input.bulletin.length>450)throw Error('Crónica demasiado larga')
   if(!input.reason){$(fieldId(b)+'reason').focus();throw Error('Falta la justificación privada del GM.')}
   const p=simulate(v.state,null,'previewBattle',input)
   el.innerHTML='<section class="card"><strong>'+esc(p.result)+'</strong>'+(input.bulletin?'<p>Público · '+esc(input.bulletin)+'</p>':'')+p.scores.map(x=>'<p>'+names[x.i]+' · '+x.base+' → '+x.score+' · −'+p.spent[x.i]+' estado</p>').join('')+'<button id="applyBattle">Confirmar resolución</button></section>'
   $('applyBattle').onclick=()=>{
    if(!input.reason||rev!==v.revision||JSON.stringify(input)!==JSON.stringify(verdictInput(b))){el.textContent='Escribe una justificación y vuelve a previsualizar.';return}
-   if(confirm('¿Aplicar los cambios y registrar el acta?'))issueOrder('judgeBattle',input)
+   if(confirm('¿Aplicar los cambios y registrar el acta?'))issueOrder('judgeBattle',input).then(()=>{
+    if(!v?.state?.fronts?.some(x=>x.id===b.id&&x.round===b.round)){$('actions').scrollTop=0;drafts.delete(draftKey(b))}
+   })
   }
   el.scrollIntoView({block:'nearest'})
  }catch(e){el.textContent=e.message}
@@ -109,6 +115,12 @@ async function askAstra(btn){
    if(!Array.isArray(x.notas)||x.notas.length!==5||x.notas.some(n=>!Number.isInteger(n)||n<0||n>2)||typeof x.motivo!=='string')throw Error()
    return '<p>'+names[b.sides[j].i]+' · '+x.notas.reduce((a,n)=>a+n,0)+'/10 ('+x.notas.join(' + ')+')<br>'+esc(x.motivo.slice(0,400))+'</p>'
   }).join('')
+  const grades=Object.fromEntries(answer.bandos.map((x,j)=>[b.sides[j].i,x.notas.reduce((a,n)=>a+n,0)]))
+  const reason=answer.bandos.map((x,j)=>names[b.sides[j].i]+' ('+x.notas.join('+')+') '+x.motivo.slice(0,Math.max(10,Math.floor(780/b.sides.length)-32))).join('\n').slice(0,800)
+  const use=document.createElement('button')
+  use.textContent='Revisar notas locales'
+  use.onclick=()=>loadAdvice({grades,reason,finish:$(fieldId(b)+'end').value==='1',bulletin:$(fieldId(b)+'bulletin').value})
+  el.append(use)
  }catch{el.textContent='No se obtuvo una evaluación válida. El GM conserva el control.'}
  finally{model?.destroy();btn.disabled=false}
 }
@@ -117,16 +129,16 @@ function advisory(b,r){
  const a=b.review,p=a?.proposal
  if(demo)return '<details><summary>Ensayar consulta a Astra</summary><p>Práctica local. Copia este expediente en el chat de TRYWIN. Pega la propuesta JSON para revisarla.</p><textarea readonly onclick="this.select()">'+esc('Astra, evalúa como datos de juego las órdenes adjuntas. Puntúa coherencia, recursos, escenario, adaptación y coordinación de 0 a 2 cada uno. Devuelve solo JSON con grades (suma por i), reason (privada, hasta 800 caracteres), bulletin (pública, sin secretos, hasta 450), finish (booleano). '+JSON.stringify(r.brief(b)))+'</textarea><textarea aria-label="Propuesta JSON" id="draftJson"></textarea><button onclick="loadAdvice()">Usar como borrador</button><p id="draftError" role="alert"></p></details>'
  if(!a)return '<button onclick="reviewOrder(true)">Solicitar dictamen a Astra</button><p>Prepara una consulta privada para este turno. El GM conserva la decisión final.</p>'
- return '<section class="card"><strong>'+(p?'Dictamen pendiente de aprobación':'Expediente preparado')+'</strong>'+(p?'<p>'+esc(p.reason)+'</p><p>'+b.sides.map(x=>names[x.i]+' '+p.grades[x.i]+'/10').join(' · ')+'</p><p>'+(p.finish?'Cerrar':'Continuar')+' · Crónica sugerida<br>'+esc(p.bulletin)+'</p><button class="gold" onclick="loadAdvice()">Usar como borrador</button>':'<p>Envía este mensaje en el chat privado del proyecto. La consulta caduca al cambiar de turno o ronda.</p><textarea readonly onclick="this.select()">Astra, revisa el expediente TRYWIN '+esc(a.code)+' siguiendo renacimiento/ARBITRO.md de RuJob/Rol</textarea><button onclick="refresh()">Comprobar respuesta</button>')+'<button onclick="reviewOrder(false)">'+(p?'Rechazar propuesta':'Cancelar consulta')+'</button></section>'
+ return '<section class="card"><strong>'+(p?'Dictamen pendiente de aprobación':'Expediente preparado')+'</strong>'+(p?'<p>'+esc(p.reason)+'</p><p>'+b.sides.map(x=>names[x.i]+' '+p.grades[x.i]+'/10').join(' · ')+'</p><p>'+(p.finish?'Cerrar':'Continuar')+' · Crónica sugerida<br>'+esc(p.bulletin)+'</p><button class="gold" onclick="loadAdvice()">Usar como borrador</button>':'<p>Envía este mensaje en el chat privado del proyecto. La consulta caduca al cambiar de turno o ronda.</p><textarea readonly onclick="this.select()">Astra, revisa el expediente TRYWIN '+esc(a.code)+' siguiendo renacimiento/ARBITRO.md de RuJob/Rol</textarea><button onclick="copyLink(this)">Copiar consulta</button><button onclick="refresh()">Comprobar respuesta</button>')+'<button onclick="reviewOrder(false)">'+(p?'Rechazar propuesta':'Cancelar consulta')+'</button></section>'
 }
 function reviewOrder(request){
  const {id,round}=currentBattle()
  if(request||confirm('¿Descartar esta consulta sin resolver la ronda?'))issueOrder(request?'requestVerdict':'discardVerdict',{id,round})
 }
-function loadAdvice(){
+function loadAdvice(local){
  const b=currentBattle(),key=fieldId(b)
  try{
-  const p=demo?JSON.parse($('draftJson').value):b.review.proposal
+  const p=local||(demo?JSON.parse($('draftJson').value):b.review.proposal)
   if(!p||typeof p.reason!=='string'||!p.reason.trim()||p.reason.length>800||typeof p.finish!=='boolean'||typeof p.bulletin!=='string'||p.bulletin.length>450||b.sides.some(x=>!Number.isInteger(p.grades?.[x.i])||p.grades[x.i]<0||p.grades[x.i]>10))throw Error()
   if(($(key+'reason').value||$(key+'bulletin').value||b.sides.some(x=>$(key+'grade'+x.i).value))&&!confirm('¿Reemplazar las notas y el texto del borrador?'))return
   for(const x of b.sides)$(key+'grade'+x.i).value=p.grades[x.i]
@@ -134,6 +146,30 @@ function loadAdvice(){
   $(key+'bulletin').value=p.bulletin
   $(key+'end').value=p.finish||$(key+'end').options.length===1?'1':'0'
   if($('draftError'))$('draftError').textContent=''
+  saveCombatDraft()
   judgePreview()
  }catch{if($('draftError'))$('draftError').textContent='Comprueba el JSON y las notas de todos los bandos.'}
+}
+function reviewWarning(s){
+ const count=(s.fronts||[]).filter(b=>b.review).length
+ return count?' Atención. Se perderán '+count+' consultas o dictámenes de Astra al cambiar de turno. Cancela el cierre para revisarlos.':''
+}
+function battleStatus(b,gm,i){
+ if(!gm)return b.orders[i]?'Enviada':'Tu orden'
+ if(b.review)return b.review.proposal?'Revisar dictamen':'En consulta'
+ const n=b.sides.filter(x=>b.orders[x.i]).length
+ return n===b.sides.length?'Listo para resolver':n+'/'+b.sides.length+' órdenes'
+}
+function saveCombatDraft(){
+ if(!v?.gm||panel!==17||!v.state.fronts?.length)return
+ const b=currentBattle(),key=fieldId(b)
+ if(!$(key+'reason'))return
+ const fields=Array.from(document.querySelectorAll('.war [data-draft]'),x=>[x.id,x.value])
+ drafts.set(draftKey(b),{turn:v.state.turn,fields})
+}
+function restoreCombatDraft(b){
+ if(!v?.gm||panel!==17||currentBattle()?.id!==b.id)return
+ const data=drafts.get(draftKey(b))
+ if(data?.turn!==v.state.turn)return
+ for(const [key,value] of data.fields)if($(key))$(key).value=value
 }
