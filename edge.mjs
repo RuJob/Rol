@@ -20,12 +20,13 @@ if(raw.length>16000)return send(413,{});
 
 let b=JSON.parse(raw),uid=user.id;
 
-if(typeof b?.action!=='string'||b.action==='fresh') return send(400,{error:'Orden inválida'});
+if(typeof b?.action!=='string'||['fresh','profiles','previewBattle','report'].includes(b.action)) return send(400,{error:'Orden inválida'});
 
-if(b.action==='create'){if(b.size!=null&&(!Number.isInteger(b.size)||b.size<11||b.size>15))return send(400,{error:'Plazas inválidas'});let g=(await db('','POST',{owner:uid,title:String(b.title||'Trywin').slice(0,80),state:{...engine(null,null,'fresh',{size:15}),waiting:true,slots:b.size??15}}))[0];
+if(b.action==='create'){if(b.size!=null&&(!Number.isInteger(b.size)||b.size<11||b.size>15))return send(400,{error:'Plazas inválidas'});let g=(await db('','POST',{owner:uid,title:String(b.title||'Trywin').slice(0,80),state:{...engine(null,null,'fresh',{size:15,narrative:b.narrative===true}),waiting:true,slots:b.size??15}}))[0];
 return send(200,{id:g.id,invite:g.invite})}if(b.action==='join'){if(!uuid(b.invite))return send(400,{});
 let g=(await db('?invite=eq.'+b.invite))[0];
 if(!g)return send(404,{});
+if(!!g.state.fronts!==(b.narrative===true))return send(409,{error:'Abre el enlace en la edición de origen'});
 if(g.owner===uid||Object.hasOwn(g.members,uid))return send(200,{id:g.id});
 if(g.state.waiting===false)return send(409,{error:'La partida ya empezó'});
 if(Object.values(g.members).filter(x=>x>=0).length>=(g.state.slots||g.state.f.length))return send(409,{error:'Partida llena'});
@@ -34,6 +35,7 @@ let rows=await db('?id=eq.'+g.id+'&revision=eq.'+g.revision,'PATCH',{members,rev
 return send(rows.length?200:409,rows.length?{id:g.id}:{error:'Reintenta'})}if(!uuid(b.id))return send(400,{});
 let g=(await db('?id=eq.'+b.id))[0];
 if(!g||g.owner!==uid&&!Object.hasOwn(g.members,uid))return send(403,{});
+if(!!g.state.fronts!==(b.narrative===true))return send(409,{error:'Partida de otra edición'});
 let gm=g.owner===uid,actor=gm?null:g.members[uid];
 if(b.action==='view')return send(200,{revision:g.revision,gm,actor,waiting:g.state.waiting,slots:g.state.slots,size:g.state.f.length,title:g.title,invite:gm?g.invite:undefined,taken:Object.values(g.members),state:g.state.waiting||actor===-1?null:engine(g.state,actor,'view',{})});
 if(!uuid(b.request))return send(400,{error:'ID de operación requerido'});
@@ -45,7 +47,7 @@ if(b.action==='start'){
  if(!gm||!g.state.waiting)return send(403,{error:'Inicio no disponible'});
  const active=Object.values(g.members).filter(i=>i>=0);
  if(!active.length)return send(400,{error:'Falta al menos una nación'});
- const s=engine(null,null,'fresh',{size:15});
+ const s=engine(null,null,'fresh',{size:15,narrative:!!g.state.fronts});
  s.slots=g.state.slots;s.waiting=false;
  s.f.forEach((f,i)=>{
   if(active.includes(i))return;

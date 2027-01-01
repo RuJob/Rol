@@ -1,0 +1,14 @@
+.warNotice{position:absolute;left:14px;top:110px;z-index:4;border:1px solid #e4b36a;background:#19303b;color:#ffe2ad}
+main:has(#actions:not([hidden])) .warNotice{display:none}
+.war{padding:2px 0 32px;color:#d7e5e7;line-height:1.45}
+.war h2{font:27px Georgia,serif;margin:10px 0}
+.war h3{font:19px Georgia,serif;color:#f2d297;margin-top:26px}
+.war .warMeta,.war small{color:#e5ba77;letter-spacing:.06em}
+.war .sealed{color:#94dcbb}
+.war blockquote{margin:10px 0;border-left:2px solid #d3ab6b;padding:5px 12px;white-space:pre-wrap;overflow-wrap:anywhere}
+.war textarea{box-sizing:border-box;display:block;margin:7px 0;width:100%;padding:12px;font:16px/1.45 system-ui;color:#f5e9ce;background:#091d26;border:1px solid #51707a;border-radius:8px;resize:vertical}
+#actions .war input[type=checkbox]{width:20px;display:inline-block;vertical-align:middle}
+.war select,.war button{width:100%;min-height:44px}
+.war .card{margin:13px 0}
+.war #astra,.war #verdict{color:#f2d297;overflow-wrap:anywhere}
+#auth .cover button.gold{font-weight:bold}

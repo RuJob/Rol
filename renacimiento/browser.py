@@ -1,0 +1,41 @@
+import pathlib,sys
+from playwright.sync_api import sync_playwright
+with sync_playwright() as p:
+ b=p.chromium.launch(executable_path=sys.argv[1],args=['--no-sandbox'])
+ for w,h in [(390,844),(1366,900)]:
+  t=b.new_page(viewport={'width':w,'height':h},is_mobile=w<500,has_touch=True)
+  t.set_default_timeout(3000)
+  errors=[]
+  t.on('pageerror',lambda e:errors.append(str(e)))
+  t.on('dialog',lambda d:d.accept())
+  t.route('**/*',lambda r:r.continue_() if r.request.url.startswith('file:') else r.abort())
+  t.goto(pathlib.Path('docs/renacimiento/index.html').resolve().as_uri())
+  def tap(n):
+   t.get_by_role('button',name=n,exact=True).tap()
+   assert not errors, errors
+   assert t.evaluate('document.body.scrollWidth<=innerWidth')
+  tap('Ensayar una batalla')
+  for player,n in [('Helion','Meridian'),('Meridian','GM')]:
+   t.locator('.war textarea').fill('Secreto '+player)
+   tap('Enviar estrategia')
+   tap('Continuar como '+n)
+   if n!='GM':assert 'Secreto Helion' not in t.locator('#actions').inner_text()
+  tap('Consultar a ASTRA · IA local')
+  t.wait_for_function("document.querySelector('#astra').textContent.length>0")
+  assert 'no disponible' in t.locator('#astra').inner_text()
+  t.evaluate("""window.LanguageModel={availability:async()=>'available',create:async()=>({prompt:async()=>JSON.stringify({bandos:[0,1].map(i=>({notas:[1,1,2,2,1],motivo:'<b>simulado</b>'}))}),destroy(){}})}""")
+  tap('Consultar a ASTRA · IA local')
+  t.wait_for_function("document.querySelector('#astra').textContent.includes('7/10')")
+  assert '7/10' in t.locator('#astra').inner_text() and not t.locator('#astra b').count()
+  t.get_by_label('Evaluación de Meridian').fill('10')
+  t.get_by_label('Evaluación de Helion').fill('0')
+  t.get_by_label('Justificación del GM · privada').fill('Evaluación privada del GM')
+  t.get_by_label('Crónica pública opcional').fill('Cae el telón')
+  tap('Previsualizar resolución')
+  assert t.evaluate('demo.fronts.length')==1
+  tap('Confirmar resolución')
+  assert t.evaluate('demo.fronts.length')==0
+  assert 'Se mantiene' in t.locator('.war').inner_text()
+  assert 'Cae el telón' in t.locator('.war').inner_text()
+  print('PASS',w,'private strategies, GM, fallback + simulated model, preview, resolution',flush=True)
+  t.close()

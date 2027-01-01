@@ -98,28 +98,135 @@ function orderMove(id,to){let a=members(nation,id);
   const pool=available(nation,id);
   a=pool.slice(0,integer(args.count,1,pool.length))
  }
-if(!a.length||a.some(u=>u.eo<20||s.orders.some(o=>o.ids?.includes(u.id))))return false;let d=domain(a[0]),p=route(nation,d,a[0].hex,to);if(!p?.length)return false;if(d==='air'&&(!s.h[to].base||s.h[to].owner!==nation||p.length>Math.min(...a.map(u=>mp(u,nation)))))return false;s.orders.push({nation,ids:a.map(u=>u.id),path:p,domain:d});commit('Ruta registrada');return true}
+if(!a.length||a.some(u=>locked(u.id)||u.eo<20||s.orders.some(o=>o.ids?.includes(u.id))))return false;let d=domain(a[0]),p=route(nation,d,a[0].hex,to);if(!p?.length)return false;if(d==='air'&&(!s.h[to].base||s.h[to].owner!==nation||p.length>Math.min(...a.map(u=>mp(u,nation)))))return false;s.orders.push({nation,ids:a.map(u=>u.id),path:p,domain:d});commit('Ruta registrada');return true}
 function canShop(a,b){return a===b||s.treaties.some(t=>t.status==='Aceptado'&&t.kind!=='sale'&&[t.a,t.b].includes(a)&&[t.a,t.b].includes(b))}
 function friends(a,b){return s.treaties.some(t=>t.kind!=='market'&&t.status==='Aceptado'&&((t.a===a&&t.b===b)||(t.a===b&&t.b===a)))}
 function assault(id,target){
  const h=s.h[target],team=members(nation,id),u=team[0],enemy=h.owner??h.occupation;
+ if(s.fronts?.some(b=>b.hex===target||b.hex===u?.hex||b.sides.some(x=>unitsOf(x).some(a=>a.hex===target)))||team.some(a=>locked(a.id)))throw Error('Hay un combate pendiente en esta posición');
  if(!u||domain(u)!=='land'||!adj(u.hex,target)||h.terrain==='Mar'||enemy==null||enemy===nation||friends(nation,enemy)||s.h[u.hex].owner===enemy||team.some(a=>a.eo<40||s.orders.some(o=>o.ids.includes(a.id))))throw Error('Asalto no válido. Requiere grupo terrestre libre, EO ≥ 40 y frontera rival sin pacto.');
  s.orders.push({nation,ids:team.map(a=>a.id),path:[target],domain:'land',attack:true,enemy,origin:u.hex});
  commit('Asalto en reserva')
 }
+// Renacimiento. A front stores references, never extra copies of live units.
+function locked(id){
+ return s.fronts?.some(b=>b.sides.some(x=>x.ids.includes(id)))
+}
+function unitsOf(side){
+ return s.f[side.i].units.filter(u=>side.ids.includes(u.id))
+}
+function battlefield(b){
+ const h=s.h[b.hex]
+ return b.sides.map(x=>{
+  const team=unitsOf(x)
+  const power=team.reduce((n,u)=>{
+   const c=catalog[u.c]
+   const gearPower=Math.min(3,u.gear.reduce((v,k)=>v+([1,.4,.25,1.25][gear[k][2]]||.5),0)+u.mods.length*.5)
+   const base=c[0].startsWith('TER')?6:c[0].startsWith('NAC')?6:c[0].startsWith('ESP')?4:5
+   return n+(base+gearPower)*u.eo/100*(supplied(x.i,u)?1:.7)*(x.i===7&&c[0].startsWith('ESP')?1.15:1)
+  },0)
+  const def=x.i===b.defender
+  const terrain=def?({Montaña:4,Bosque:2}[h.terrain]||0)+(s.f[x.i].capital===b.hex?4:0):0
+  return {i:x.i,base:Math.round((power*(def&&x.i===2?1.15:1)+terrain)*10)/10,terrain}
+ })
+}
+function decide(b){
+ const scores=battlefield(b).map(x=>{
+  const order=b.orders[x.i]
+  if(!order&&args.absent!==true)throw Error('Faltan órdenes. Confirma las ausencias para resolver.')
+  const grade=order?integer(args.grades?.[x.i],0,10):0
+  const retreat=order?.intent==='Retirada'
+  const score=retreat?0:Math.round(x.base*(80+grade*4))/100
+  return {...x,grade,score,retreat,absent:!order}
+ })
+ const sorted=scores.filter(x=>!x.retreat&&x.score>0).sort((a,b)=>b.score-a.score)
+ const winner=sorted.length&&sorted[0].score!==sorted[1]?.score?sorted[0].i:b.defender
+ const end=args.finish===true||b.round>=3||scores.some(x=>x.retreat)||sorted.length<2
+ const capture=end&&winner!==b.defender&&s.f[b.defender].capital!==b.hex
+ const result=!end?'Continúa el conflicto':capture?'Control de '+names[winner]:winner!==b.defender?'Incursión repelida por la protección de la capital':'Se mantiene el control de '+names[b.defender]
+ const spent={}
+ for(const x of scores)spent[x.i]=x.retreat?5:x.i===winner?5:15
+ return {scores,winner,end,capture,result,spent}
+}
+function archive(b,result){
+ const summary='C'+b.id+' · #'+b.hex+' · '+result
+ ;(s.publicReports??=[]).unshift({turn:s.turn,hex:b.hex,text:summary})
+ s.publicReports.length=Math.min(60,s.publicReports.length)
+ ;(s.battles??=[]).unshift({turn:s.turn,hex:b.hex,participants:b.sides.map(x=>x.i),text:summary})
+ s.battles.length=Math.min(60,s.battles.length)
+ s.fronts=s.fronts.filter(x=>x.id!==b.id)
+ note(summary)
+}
+function frontAction(){
+ const b=s.fronts?.find(x=>x.id===args.id)
+ if(!b||b.round!==args.round)throw Error('La ronda ya cambió')
+ if(action==='strategy'){
+  if(actor===null||!b.sides.some(x=>x.i===actor))throw Error('No participas en esta batalla')
+  if(b.orders[actor])throw Error('Orden ya enviada')
+  const text=typeof args.text==='string'?args.text.trim():''
+  if(!['Disputar','Mantener','Retirada','Otra acción'].includes(args.intent)||!text||text.length>1800)throw Error('Escribe entre 1 y 1800 caracteres')
+  b.orders[actor]={text,intent:args.intent}
+  return s
+ }
+ if(actor!==null)throw Error('Solo el GM puede arbitrar')
+ const outcome=decide(b)
+ if(action==='previewBattle')return outcome
+ const reason=typeof args.reason==='string'?args.reason.trim():''
+ if(!reason||reason.length>800)throw Error('Justifica la decisión en un máximo de 800 caracteres')
+ const {end,capture,result,winner,spent}=outcome
+ const h=s.h[b.hex]
+ if((h.owner??h.occupation)!==b.defender)throw Error('Ha cambiado el control de la región')
+ const bulletin=typeof args.bulletin==='string'?args.bulletin.trim():''
+ if(bulletin.length>450)throw Error('Máximo 450 caracteres para la crónica')
+ const entry={bulletin,id:b.id,hex:b.hex,round:b.round,turn:s.turn,orders:b.orders,reason,...outcome}
+ ;(s.arbitration??=[]).unshift(entry)
+ for(const side of b.sides){
+  const team=unitsOf(side)
+  for(const u of team)u.eo=Math.max(0,u.eo-spent[side.i])
+  if(capture&&side.i===winner)for(const u of team)u.hex=b.hex
+  const f=s.f[side.i]
+  const own=outcome.scores.find(x=>x.i===side.i)
+  ;(f.combatLog??=[]).unshift({id:b.id,round:b.round,turn:s.turn,hex:b.hex,result,grade:own.grade,loss:spent[side.i],order:b.orders[side.i],absent:own.absent})
+  f.combatLog.length=Math.min(40,f.combatLog.length)
+  record(side.i,'C'+b.id+' · R'+b.round+' · '+result+' · −'+spent[side.i]+' de estado por unidad')
+ }
+ if(capture){
+  const f=s.f[b.defender]
+  const displaced=f.units.filter(u=>u.hex===b.hex)
+  s.orders=s.orders.filter(o=>!displaced.some(u=>o.ids.includes(u.id)))
+  for(const u of displaced)u.hex=f.capital
+  h.owner=winner;h.occupation=null;h.tension=0
+ }
+ if(end)archive(b,result+(bulletin?' · '+bulletin:''))
+ else{
+  if(bulletin){
+   ;(s.publicReports??=[]).unshift({turn:s.turn,hex:b.hex,text:'C'+b.id+' · R'+b.round+' · '+bulletin})
+   s.publicReports.length=Math.min(60,s.publicReports.length)
+  }
+  b.round++;b.orders={}
+ }
+ return s
+}
+
 function battles(attacks){
  const losses=new Map(),moves=[],targets=[...new Set(attacks.map(o=>o.path[0]))].sort((a,b)=>a-b);
  const ids=new Set(attacks.flatMap(o=>o.ids));
  const strength=(i,list)=>list.reduce((n,u)=>n+Math.max(1,Math.round((4+catalog[u.c][2]+Math.min(2,u.gear.length+u.mods.length))*u.eo/100*(supplied(i,u)?1:.7)*(i===7&&catalog[u.c][0].startsWith('ESP')?1.15:1))),0);
  for(const j of targets){
    const h=s.h[j],d=h.owner??h.occupation;
-   const sides=[{i:d,list:s.f[d].units.filter(a=>a.hex===j&&domain(a)==='land'&&a.eo>=20&&!ids.has(a.id))}];
+   const sides=[{i:d,list:s.f[d].units.filter(a=>a.hex===j&&domain(a)==='land'&&a.eo>=20&&!ids.has(a.id)&&!s.orders.some(o=>o.ids.includes(a.id)))}];
    for(const o of attacks.filter(x=>x.path[0]===j&&x.enemy===d&&!friends(x.nation,d))){
      let side=sides.find(x=>x.i===o.nation);
      if(!side){side={i:o.nation,list:[]};sides.push(side)}
      side.list.push(...s.f[o.nation].units.filter(a=>o.ids.includes(a.id)&&a.hex===o.origin));
    }
    if(sides.length<2)continue;
+   if(s.fronts&&sides[0].list.length){
+    const b={id:s.nextBattle=(s.nextBattle||0)+1,turn:s.turn,hex:j,defender:d,round:1,orders:{},sides:sides.map(x=>({i:x.i,ids:x.list.map(a=>a.id)}))}
+    s.fronts.push(b)
+    for(const side of sides)record(side.i,'Batalla C'+b.id+' · #'+j+' · envía tu estrategia')
+    continue
+   }
    for(const x of sides){
     x.base=Math.round(strength(x.i,x.list)*(x.i===d&&x.i===2?1.15:1))+(x.i===d?({Montaña:4,Bosque:2}[h.terrain]||0)+(s.f[d].capital===j?4:0):0);
     x.die=x.list.length?1+Math.floor(Math.random()*6):0;x.score=x.base+x.die
@@ -266,6 +373,9 @@ function closeTurn(){
  // A revolt or a treaty signed later can invalidate a previously legal assault.
  const attacks=s.orders.filter(o=>o.attack&&(s.h[o.path[0]].owner??s.h[o.path[0]].occupation)===o.enemy&&!friends(o.nation,o.enemy));
  s.orders=s.orders.filter(o=>!o.attack);
+ for(const b of [...(s.fronts||[])]){
+  if((s.h[b.hex].owner??s.h[b.hex].occupation)!==b.defender||b.sides.some(x=>unitsOf(x).some(u=>u.hex!==b.hex&&!adj(u.hex,b.hex)))||b.sides.some(x=>x.i!==b.defender&&friends(x.i,b.defender)))archive(b,'Combate cancelado por cambio territorial o acuerdo')
+ }
  resolveRoutes();battles(attacks);expand();
  settle();publishNews()
 }
@@ -278,9 +388,13 @@ if(state&&legacy!=null){
  if(s.bulletin?.turn!==s.turn)publishNews(true)
 }
 if(action==='profiles'&&!state)return names.map((name,j)=>({name,passive:passive[j],ability:ability[j],special:catalog[33+j].slice(1,6)}));
-if(action==='fresh'){if(state||actor!==null)throw Error('Inicio reservado');publishNews();return s;}
-if(action==='view'){let v=structuredClone(s);if(actor===null)return v;v.market=(s.market||[]).filter(o=>canShop(actor,o.seller));v.f=v.f.map((f,i)=>i===actor?f:{name:f.name,inactive:f.inactive,capital:f.capital,units:[],r:[0,0,0,0],nt:1,research:[]});v.h=v.h.map(h=>({...h,build:h.owner===actor?h.build:[],explored:h.explored.filter(i=>i===actor)}));v.orders=v.orders.filter(o=>o.nation===actor);v.treaties=v.treaties.flatMap((t,i)=>t.a===actor||t.b===actor?[{...t,index:i}]:[]);v.log=[];v.battles=(s.battles||[]).filter(b=>b.participants.includes(actor));v.contacts=s.f.flatMap((f,i)=>i===actor?[]:f.units.filter(a=>visible(actor,a.hex)).map(a=>({hex:a.hex,nation:i})));return v;}
+if(action==='fresh'){if(args.narrative===true)s.fronts=[];if(state||actor!==null)throw Error('Inicio reservado');publishNews();return s;}
+if(action==='view'){let v=structuredClone(s);if(actor===null)return v;
+ delete v.arbitration
+ if(v.fronts)v.fronts=v.fronts.filter(b=>b.sides.some(x=>x.i===actor)).map(b=>({...b,sides:b.sides.map(x=>x.i===actor?x:{i:x.i}),orders:b.orders[actor]?{[actor]:b.orders[actor]}:{}}))
+ v.market=(s.market||[]).filter(o=>canShop(actor,o.seller));v.f=v.f.map((f,i)=>i===actor?f:{name:f.name,inactive:f.inactive,capital:f.capital,units:[],r:[0,0,0,0],nt:1,research:[]});v.h=v.h.map(h=>({...h,build:h.owner===actor?h.build:[],explored:h.explored.filter(i=>i===actor)}));v.orders=v.orders.filter(o=>o.nation===actor);v.treaties=v.treaties.flatMap((t,i)=>t.a===actor||t.b===actor?[{...t,index:i}]:[]);v.log=[];v.battles=(s.battles||[]).filter(b=>b.participants.includes(actor));v.contacts=s.f.flatMap((f,i)=>i===actor?[]:f.units.filter(a=>visible(actor,a.hex)).map(a=>({hex:a.hex,nation:i})));return v;}
 const integer=(v,min,max)=>{if(!Number.isInteger(v)||v<min||v>max)throw Error('Argumento inválido');return v};
+if(['strategy','judgeBattle','previewBattle'].includes(action))return frontAction();
 if(action==='review'){
  if(actor!==null)throw Error('Solo GM');
  const f=s.f[integer(args.faction,0,s.f.length-1)],x=f.research[integer(args.project,0,f.research.length-1)];
@@ -297,6 +411,8 @@ if(actor===null)throw Error('Selecciona nación de jugador');
 selected=integer(args.hex??selected,0,s.h.length-1); fields.unit={value:String(args.unit??'')};fields.group={value:String(args.group??'').slice(0,40)};fields.other={value:String(integer(args.other??0,0,s.f.length-1))};fields.researchName={value:String(args.name??'').slice(0,80)};
 if(s.f[+fields.other.value].inactive&&args.other!=null)throw Error('Nación ausente');
 if(['access','treaty','market'].includes(action)&&s.treaties.some(t=>(t.kind||'treaty')===action&&[t.a,t.b].includes(nation)&&[t.a,t.b].includes(+fields.other.value)))throw Error('Acuerdo existente o pendiente');
+if(['install','group'].includes(action)&&locked(fields.unit.value))throw Error('Unidad comprometida en combate')
+if(action==='recruit'&&s.fronts?.some(b=>b.hex===selected))throw Error('No se puede reclutar durante el combate local')
 let before=JSON.stringify(s);switch(action){
 case 'market':{
  const b=+fields.other.value;
