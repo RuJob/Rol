@@ -21,7 +21,7 @@ global.fetch=async(url,o)=>{
   assert.equal(response.status,status,action+' '+body.error)
   return body
  }
- const {invite}=await call(gm,'create',{size:11})
+ const {invite}=await call(gm,'create',{size:5})
  await call(first,'join',{invite,narrative:false},409)
  for(const [i,uid] of [first,second].entries()){
   await call(uid,'join',{invite});await call(uid,'claim',{nation:i})

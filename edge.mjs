@@ -22,7 +22,7 @@ let b=JSON.parse(raw),uid=user.id;
 
 if(typeof b?.action!=='string'||['fresh','profiles','previewBattle','report'].includes(b.action)) return send(400,{error:'Orden inválida'});
 
-if(b.action==='create'){if(b.size!=null&&(!Number.isInteger(b.size)||b.size<11||b.size>15))return send(400,{error:'Plazas inválidas'});let g=(await db('','POST',{owner:uid,title:String(b.title||'Trywin').slice(0,80),state:{...engine(null,null,'fresh',{size:15,narrative:b.narrative===true}),waiting:true,slots:b.size??15}}))[0];
+if(b.action==='create'){if(b.size!=null&&(!Number.isInteger(b.size)||(b.size<11&&!(b.narrative===true&&b.size===5))||b.size>15))return send(400,{error:'Plazas inválidas'});let g=(await db('','POST',{owner:uid,title:String(b.title||'Trywin').slice(0,80),state:{...engine(null,null,'fresh',{size:15,narrative:b.narrative===true}),waiting:true,slots:b.size??15}}))[0];
 return send(200,{id:g.id,invite:g.invite})}if(b.action==='join'){if(!uuid(b.invite))return send(400,{});
 let g=(await db('?invite=eq.'+b.invite))[0];
 if(!g)return send(404,{});
